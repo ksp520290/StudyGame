@@ -1,0 +1,3182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EQUATION QUEST 〜方程式の錬金術師と試練〜</title>
+<style>
+  :root {
+    --bg-dark: #13111c;
+    --bg-panel: #1e1b2e;
+    --bg-card: #2a2640;
+    --gold: #f5c542;
+    --gold-light: #ffe699;
+    --gold-dark: #b38614;
+    --cyan: #38bdf8;
+    --cyan-glow: rgba(56, 189, 248, 0.4);
+    --crimson: #f43f5e;
+    --emerald: #10b981;
+    --purple: #a855f7;
+    --text-main: #f3f4f6;
+    --text-muted: #9ca3af;
+    --border-ornate: 2px solid #b38614;
+    --font-serif: "Hiragino Mincho ProN", "Yu Mincho", "Times New Roman", serif;
+    --font-sans: "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-dark);
+    background-image: 
+      radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.12) 0%, transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(245, 197, 66, 0.1) 0%, transparent 45%),
+      linear-gradient(180deg, #0d0b14 0%, #1a162b 100%);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(90deg, #161324, #25203d, #161324);
+    border-bottom: 2px solid var(--gold-dark);
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    background: radial-gradient(circle, var(--gold-light), var(--gold-dark));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #13111c;
+    font-weight: bold;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    box-shadow: 0 0 10px var(--gold);
+  }
+
+  .brand-title {
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  }
+
+  .brand-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    display: block;
+  }
+
+  .header-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn-icon {
+    background: var(--bg-card);
+    border: 1px solid var(--gold-dark);
+    color: var(--gold-light);
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+  }
+
+  .btn-icon:hover {
+    background: #383254;
+    transform: translateY(-1px);
+    box-shadow: 0 0 8px rgba(245, 197, 66, 0.3);
+  }
+
+  /* Main Container */
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Screen Transitions */
+  .screen {
+    display: none;
+    animation: fadeIn 0.35s ease;
+  }
+  .screen.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Home Screen (World Map) */
+  .hero-banner {
+    text-align: center;
+    padding: 20px 15px;
+    background: radial-gradient(ellipse at center, rgba(245, 197, 66, 0.14) 0%, transparent 75%);
+    border-radius: 16px;
+    margin-bottom: 18px;
+    border: 1px solid rgba(245, 197, 66, 0.25);
+  }
+
+  .hero-banner h1 {
+    font-family: var(--font-serif);
+    color: var(--gold);
+    margin: 0 0 8px 0;
+    font-size: clamp(1.4rem, 3.5vw, 2.1rem);
+    text-shadow: 0 2px 10px rgba(245, 197, 66, 0.4);
+  }
+
+  .hero-banner p {
+    color: var(--text-muted);
+    margin: 0 auto;
+    max-width: 650px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .crest-bar {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .crest-slot {
+    background: rgba(19, 17, 28, 0.8);
+    border: 1px dashed var(--gold-dark);
+    border-radius: 12px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    transition: all 0.3s;
+  }
+
+  .crest-slot.unlocked {
+    border: 1px solid var(--gold);
+    background: linear-gradient(135deg, rgba(245,197,66,0.2), rgba(168,85,247,0.2));
+    color: var(--gold-light);
+    box-shadow: 0 0 12px rgba(245, 197, 66, 0.3);
+  }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .stage-card {
+    background: linear-gradient(160deg, var(--bg-panel), #161324);
+    border: var(--border-ornate);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+
+  .stage-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold-light);
+    box-shadow: 0 10px 25px rgba(245, 197, 66, 0.25);
+  }
+
+  .stage-badge {
+    display: inline-block;
+    background: rgba(245, 197, 66, 0.15);
+    color: var(--gold);
+    border: 1px solid var(--gold-dark);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    margin-bottom: 10px;
+    align-self: flex-start;
+  }
+
+  .stage-card h2 {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    margin: 0 0 8px 0;
+    color: #fff;
+  }
+
+  .stage-card p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin: 0 0 16px 0;
+    flex: 1;
+  }
+
+  .stage-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 10px;
+    font-size: 0.82rem;
+  }
+
+  .btn-play {
+    background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+    color: #13111c;
+    font-weight: bold;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+
+  /* Common Stage Header */
+  .stage-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--gold-dark);
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .stage-title-group h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    color: var(--gold);
+  }
+
+  .level-pills {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .level-pill {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+
+  .level-pill.active {
+    background: rgba(245, 197, 66, 0.2);
+    color: var(--gold-light);
+    border-color: var(--gold);
+    font-weight: bold;
+  }
+
+  .level-pill.done {
+    color: var(--emerald);
+    border-color: rgba(16, 185, 129, 0.4);
+  }
+
+  /* Buttons */
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold), #d99b16);
+    color: #13111c;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(245, 197, 66, 0.3);
+    transition: all 0.2s;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+  }
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover {
+    background: #373252;
+    border-color: var(--gold-dark);
+  }
+
+  .btn-magic {
+    background: linear-gradient(135deg, #6366f1, #a855f7);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 3px 10px rgba(168, 85, 247, 0.4);
+  }
+
+  /* Toast / Message Banner */
+  .feedback-banner {
+    padding: 10px 16px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(42, 38, 64, 0.9);
+    border-left: 4px solid var(--cyan);
+    transition: all 0.3s;
+  }
+  .feedback-banner.error {
+    border-left-color: var(--crimson);
+    background: rgba(244, 63, 94, 0.15);
+    color: #fecdd3;
+  }
+  .feedback-banner.success {
+    border-left-color: var(--emerald);
+    background: rgba(16, 185, 129, 0.18);
+    color: #a7f3d0;
+  }
+
+  /* =========================================================
+     STAGE 1: BALANCE ALCHEMIST (天秤の錬金術師)
+     ========================================================= */
+  .eq-display-box {
+    background: #100e17;
+    border: 2px solid var(--gold-dark);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+    margin-bottom: 12px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+  }
+  .eq-label {
+    font-size: 0.78rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .eq-formula {
+    font-family: "Times New Roman", var(--font-serif);
+    font-size: clamp(1.6rem, 4vw, 2.3rem);
+    font-weight: bold;
+    color: #fff;
+    letter-spacing: 0.05em;
+  }
+  .eq-formula .var-x {
+    color: var(--cyan);
+    text-shadow: 0 0 10px var(--cyan-glow);
+  }
+
+  .scale-arena {
+    background: radial-gradient(circle at 50% 35%, #2b2342 0%, #14111f 85%);
+    border: 1px solid rgba(245, 197, 66, 0.3);
+    border-radius: 16px;
+    padding: 14px;
+    position: relative;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  /* Magic Gate in Center */
+  .magic-gate {
+    position: absolute;
+    left: 50%;
+    top: 15%;
+    bottom: 22%;
+    width: 4px;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, transparent, var(--purple), var(--cyan), transparent);
+    box-shadow: 0 0 15px var(--purple);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .magic-gate::after {
+    content: "⇄ 移項ゲート";
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(19, 17, 28, 0.85);
+    border: 1px solid var(--purple);
+    color: #e9d5ff;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  .pans-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    z-index: 5;
+    flex: 1;
+    align-items: end;
+    padding-bottom: 12px;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .pan-zone {
+    background: rgba(255, 255, 255, 0.04);
+    border: 2px dashed rgba(245, 197, 66, 0.35);
+    border-radius: 14px;
+    min-height: 150px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    position: relative;
+    transition: all 0.25s;
+  }
+
+  .pan-zone.drag-over {
+    background: rgba(168, 85, 247, 0.2);
+    border-color: var(--cyan);
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+  }
+
+  .pan-title {
+    position: absolute;
+    top: 6px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .pan-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    align-items: flex-end;
+    width: 100%;
+    padding-bottom: 6px;
+  }
+
+  .pan-plate {
+    width: 92%;
+    height: 12px;
+    background: linear-gradient(90deg, #8c6508, var(--gold), #8c6508);
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+  }
+
+  /* Tokens on Scale */
+  .scale-token {
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 1rem;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative;
+  }
+  .scale-token:active {
+    cursor: grabbing;
+    transform: scale(1.08);
+  }
+
+  .token-x {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    border: 2px solid #bae6fd;
+    color: #fff;
+    clip-path: polygon(15% 0%, 85% 0%, 100% 35%, 50% 100%, 0% 35%);
+    padding: 12px 14px 14px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+  .token-x.neg {
+    background: linear-gradient(135deg, #be123c, #f43f5e);
+    border-color: #fecdd3;
+  }
+
+  .token-num {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    border: 2px solid #fef08a;
+    color: #13111c;
+    border-radius: 8px;
+    min-width: 44px;
+  }
+  .token-num.neg {
+    background: linear-gradient(135deg, #4c1d95, #7c3aed);
+    border-color: #ddd6fe;
+    color: #fff;
+  }
+
+  .scale-pillar {
+    width: 16px;
+    height: 36px;
+    background: linear-gradient(90deg, #785506, var(--gold), #785506);
+    margin: 0 auto;
+    border-radius: 4px 4px 0 0;
+  }
+  .scale-base {
+    width: 140px;
+    height: 12px;
+    background: linear-gradient(90deg, #5c4004, var(--gold-dark), #5c4004);
+    margin: 0 auto;
+    border-radius: 6px;
+  }
+
+  .alchemy-controls {
+    background: var(--bg-panel);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .control-group {
+    background: var(--bg-card);
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .control-group h4 {
+    margin: 0 0 8px 0;
+    font-size: 0.82rem;
+    color: var(--gold-light);
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .btn-op {
+    background: #191629;
+    border: 1px solid var(--gold-dark);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    flex: 1;
+    min-width: 54px;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .btn-op:hover {
+    background: var(--gold-dark);
+    color: #13111c;
+    font-weight: bold;
+  }
+
+  /* =========================================================
+     STAGE 2: DETECTIVE ALIBI (名探偵のアリバイ検証)
+     ========================================================= */
+  .corkboard {
+    background: #2b211b;
+    background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 0);
+    background-size: 16px 16px;
+    border: 6px solid #5c3d28;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+  }
+
+  .case-memo {
+    background: #fdf6e3;
+    color: #1f2937;
+    padding: 14px 16px;
+    border-radius: 4px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    position: relative;
+    margin-bottom: 14px;
+    border-left: 5px solid #dc2626;
+    font-size: 0.94rem;
+    line-height: 1.6;
+  }
+  .case-memo::before {
+    content: "📌 事件調書";
+    display: inline-block;
+    background: #dc2626;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+
+  .formula-builder-area {
+    background: rgba(19, 17, 28, 0.85);
+    border: 1px solid var(--gold-dark);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .builder-hint {
+    font-size: 0.82rem;
+    color: var(--gold-light);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .slots-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .slot-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(255,255,255,0.04);
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .slot-side-label {
+    font-size: 0.72rem;
+    color: var(--cyan);
+    margin-bottom: 6px;
+  }
+  .slot-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .eq-slot {
+    min-width: 68px;
+    height: 44px;
+    background: #12101c;
+    border: 2px dashed var(--gold-dark);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1rem;
+    color: #fff;
+    cursor: pointer;
+    padding: 0 8px;
+    transition: all 0.2s;
+  }
+  .eq-slot.filled {
+    border-style: solid;
+    border-color: var(--cyan);
+    background: #1e293b;
+    color: var(--gold-light);
+  }
+  .eq-slot.selected-target {
+    box-shadow: 0 0 10px var(--gold);
+    border-color: var(--gold);
+  }
+
+  .cards-deck {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 8px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 10px;
+  }
+
+  .evidence-card {
+    background: linear-gradient(180deg, #fffbeb, #fef3c7);
+    color: #1e293b;
+    border: 2px solid #d97706;
+    border-radius: 8px;
+    padding: 7px 13px;
+    font-weight: bold;
+    font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+    transition: transform 0.15s;
+  }
+  .evidence-card:hover {
+    transform: translateY(-2px);
+    background: #fff;
+  }
+  .evidence-card.selected {
+    outline: 3px solid var(--cyan);
+    transform: scale(1.06);
+  }
+
+  .sim-canvas-wrap {
+    background: #141824;
+    border: 2px solid #475569;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+  }
+  #detectiveCanvas {
+    width: 100%;
+    height: 150px;
+    display: block;
+  }
+
+  .solve-step-box {
+    margin-top: 12px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid var(--emerald);
+    border-radius: 12px;
+    padding: 12px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .solve-step-box.visible {
+    display: flex;
+  }
+
+  /* =========================================================
+     STAGE 3: PARABOLA ARCHERY (放物線アーチェリー)
+     ========================================================= */
+  .archery-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--gold-dark);
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .parabola-eq {
+    font-family: "Times New Roman", serif;
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: var(--gold-light);
+  }
+
+  .canvas-box {
+    width: 100%;
+    border: 2px solid var(--gold-dark);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0f172a;
+    position: relative;
+    margin-bottom: 12px;
+  }
+  #archeryCanvas {
+    width: 100%;
+    height: 310px;
+    display: block;
+  }
+
+  .archery-controls {
+    background: var(--bg-panel);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .slider-group {
+    flex: 1;
+    min-width: 220px;
+  }
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+    color: var(--cyan);
+    font-weight: bold;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+
+  /* =========================================================
+     STAGE 4: MAGIC SQUARE & SIMULTANEOUS HACKING
+     ========================================================= */
+  .stage4-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 16px;
+  }
+  @media (max-width: 760px) {
+    .stage4-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .stone-tablet {
+    background: linear-gradient(145deg, #292524, #1c1917);
+    border: 3px solid #78716c;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: inset 0 0 25px rgba(0,0,0,0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .magic-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 290px;
+    margin: 12px 0;
+  }
+
+  .magic-cell {
+    aspect-ratio: 1;
+    background: #0c0a09;
+    border: 2px solid #57534e;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1.05rem;
+    color: #e7e5e4;
+    position: relative;
+    transition: all 0.4s;
+  }
+  .magic-cell.algebra {
+    border-color: var(--purple);
+    color: #e9d5ff;
+    background: rgba(88, 28, 135, 0.25);
+  }
+  .magic-cell.unlocked-cell {
+    border-color: var(--gold);
+    background: rgba(245, 197, 66, 0.2);
+    color: var(--gold-light);
+    box-shadow: 0 0 15px rgba(245, 197, 66, 0.4);
+  }
+
+  .hack-terminal {
+    background: #0f172a;
+    border: 2px solid var(--cyan);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .eq-system-box {
+    background: #020617;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: "Courier New", monospace;
+    margin-bottom: 12px;
+  }
+
+  .sys-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    border-bottom: 1px dashed #1e293b;
+    font-size: 1.05rem;
+  }
+  .sys-line:last-child {
+    border-bottom: none;
+  }
+  .sys-tag {
+    color: var(--cyan);
+    font-weight: bold;
+    margin-right: 8px;
+  }
+
+  .mult-controls {
+    display: flex;
+    gap: 4px;
+  }
+  .btn-mult {
+    background: #1e293b;
+    color: #94a3b8;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .btn-mult.active {
+    background: var(--cyan);
+    color: #020617;
+    font-weight: bold;
+    border-color: #fff;
+  }
+
+  .combine-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .combine-actions button {
+    flex: 1;
+  }
+
+  .result-console {
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.92rem;
+    min-height: 48px;
+    margin-bottom: 12px;
+    color: #e0f2fe;
+  }
+
+  .unlock-inputs {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .unlock-inputs input {
+    width: 68px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 2px solid var(--gold-dark);
+    background: #1e1b2e;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  /* =========================================================
+     MODAL (Magic Grimoire / Victory)
+     ========================================================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 16px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-card {
+    background: linear-gradient(160deg, #231f36, #151221);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    max-width: 540px;
+    width: 100%;
+    padding: 22px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+    position: relative;
+    animation: fadeIn 0.25s ease;
+  }
+  .modal-card h3 {
+    font-family: var(--font-serif);
+    color: var(--gold);
+    margin: 0 0 12px 0;
+    font-size: 1.3rem;
+    border-bottom: 1px solid rgba(245, 197, 66, 0.3);
+    padding-bottom: 8px;
+  }
+  .modal-body {
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: #e5e7eb;
+    margin-bottom: 18px;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .modal-body .step-box {
+    background: rgba(0,0,0,0.35);
+    border-left: 3px solid var(--purple);
+    padding: 8px 12px;
+    margin: 8px 0;
+    border-radius: 0 8px 8px 0;
+  }
+
+  /* ===== 拡張編：平方根ステージ ===== */
+  .rt{white-space:nowrap}
+  .rb{border-top:2px solid currentColor;padding:0 2px;margin-left:1px}
+  .section-title{font-family:var(--font-serif);color:var(--gold);margin:10px 0 10px;font-size:1.25rem;border-bottom:1px solid var(--gold-dark);padding-bottom:6px}
+  .crest-bar.small{margin:0 0 14px}
+  .x-panel{background:linear-gradient(160deg,var(--bg-panel),#161324);border:var(--border-ornate);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;align-items:center}
+  .x-target{font-size:1.05rem;color:var(--gold-light);text-align:center}
+  .x-target b{font-size:1.5rem;color:var(--gold)}
+  .x-svg{width:100%;max-width:420px;background:#100e17;border:2px solid var(--gold-dark);border-radius:12px}
+  .x-calc{font-size:.9rem;color:var(--text-muted);text-align:center;line-height:1.7;min-height:3em}
+  .x-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .x-stat{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:.9rem;color:var(--gold-light)}
+  .pcard{width:96px;min-height:118px;background:#fdf6e3;color:#13111c;border-radius:10px;border:2px solid var(--gold-dark);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:1.45rem;font-weight:bold;cursor:pointer;transition:transform .15s}
+  .pcard.sel{transform:translateY(-12px);box-shadow:0 0 16px var(--gold)}
+  .pcard.used{opacity:.2;pointer-events:none}
+  .pcard.back{background:repeating-linear-gradient(45deg,#4c1d95,#4c1d95 6px,#6d28d9 6px,#6d28d9 12px);color:#fff;width:54px;min-height:70px;cursor:default}
+  .pcard.win{box-shadow:0 0 18px var(--emerald);border-color:var(--emerald)}
+  .pc-sub{font-size:.95rem;color:#7c2d12;min-height:1.2em}
+  .pc-peek{font-size:.68rem;background:#e5e7eb;border:1px solid #9ca3af;border-radius:8px;cursor:pointer;padding:2px 4px}
+  .poker-table{width:100%;background:radial-gradient(ellipse,#166534,#14532d);border:4px solid #78350f;border-radius:40px;padding:16px;min-height:150px;display:flex;gap:18px;justify-content:center;align-items:center;color:#fff;font-size:1.6rem}
+  .prison-wrap{display:flex;align-items:stretch;gap:4px;width:100%;max-width:560px}
+  .big-root{font-size:5rem;line-height:1;color:var(--gold)}
+  .prison-box{flex:1;border:4px solid #9ca3af;border-top-width:5px;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(156,163,175,.35) 46px 50px),#0b0a12;min-height:110px;padding:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;border-radius:6px}
+  .chip{width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:bold;font-size:1.15rem;cursor:pointer;color:#13111c;border:3px solid #fff;line-height:1.05;user-select:none}
+  .chip small{font-size:.8rem}
+  .chip.sel{outline:4px solid var(--gold);transform:scale(1.12)}
+  .chip.out{cursor:default;border-color:var(--emerald)}
+  .shake{animation:xshake .35s}
+  @keyframes xshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .rock{font-size:3rem;background:#44403c;border-radius:22px;padding:8px 30px;border:3px solid #78716c;box-shadow:0 6px 0 #292524}
+  .timebar{width:100%;max-width:520px;height:14px;background:#27272a;border-radius:8px;overflow:hidden}
+  .timebar>div{height:100%;background:linear-gradient(90deg,var(--emerald),var(--gold));transition:width .1s linear}
+  .timebar>div.low{background:var(--crimson)}
+  .hammer{font-size:1.4rem;font-weight:bold;padding:12px 22px;border-radius:12px;border:2px solid var(--gold);background:var(--bg-card);color:var(--gold-light);cursor:pointer}
+  .hammer:active{transform:translateY(3px) scale(.96);background:#4a4270}
+  .mboard{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:380px;background:#100e17;padding:8px;border-radius:12px;border:2px solid var(--gold-dark);touch-action:none}
+  .mtile{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:bold;color:#13111c;position:relative}
+  .mtile.empty{background:rgba(255,255,255,.06)}
+  .mtile.raw{outline:2px dashed #f43f5e;cursor:pointer;background:#e5e7eb}
+  .mtile.raw::after{content:"タップ";position:absolute;bottom:2px;font-size:.55rem;color:#be123c}
+  .arrows{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+  .arrows button{height:44px;font-size:1.2rem}
+  .bubble{background:#f3f4f6;color:#13111c;border-radius:14px;padding:12px 18px;font-size:1.25rem;font-weight:bold;text-align:center;max-width:520px}
+  .doors{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .door{min-width:140px;font-size:1.5rem;font-weight:bold;padding:18px 20px;border-radius:60px 60px 8px 8px;background:linear-gradient(#78350f,#451a03);color:#fde68a;border:3px solid #b45309;cursor:pointer}
+  .door:hover{filter:brightness(1.25)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand" onclick="goHome()">
+    <div class="brand-icon">∑</div>
+    <div>
+      <span class="brand-title">EQUATION QUEST</span>
+      <span class="brand-sub">〜方程式の錬金術師と試練〜（平方根・拡張編つき）</span>
+    </div>
+  </div>
+  <div class="header-controls">
+    <button class="btn-icon" id="soundToggleBtn" onclick="toggleSound()">🔊 効果音: ON</button>
+    <button class="btn-icon" id="homeNavBtn" onclick="goHome()" style="display:none;">🗺️ マップへ</button>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== HOME SCREEN ==================== -->
+  <section id="screen-home" class="screen active">
+    <div class="hero-banner">
+      <h1>方程式の錬金術師と4つの試練</h1>
+      <p>数式は世界を解き明かす魔法の呪文。天秤の釣り合い、探偵の推理、放物線の軌道、そして古代魔法陣の封印を解き明かし、4つの「錬金術の紋章」を集めよう！</p>
+      <div class="crest-bar">
+        <div class="crest-slot" id="crest-1">⚖️ 天秤の紋章</div>
+        <div class="crest-slot" id="crest-2">🔍 推理の紋章</div>
+        <div class="crest-slot" id="crest-3">🏹 軌道の紋章</div>
+        <div class="crest-slot" id="crest-4">🔯 秘陣の紋章</div>
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <!-- Stage 1 -->
+      <div class="stage-card" onclick="openStage(1)">
+        <div>
+          <span class="stage-badge">感覚理解 Lv1｜一次方程式・移項</span>
+          <h2>⚖️ 天秤の錬金術師</h2>
+          <p>黄金の天秤の釣り合いを保ちながら、未知のクリスタル「x」1個分の正体を突き止める物理パズル。移項ゲートで符号が反転する仕組みを体感しよう！</p>
+        </div>
+        <div class="stage-footer">
+          <span id="prog-1" style="color:var(--gold-light);">クリア: 0 / 4</span>
+          <button class="btn-play">挑戦する</button>
+        </div>
+      </div>
+
+      <!-- Stage 2 -->
+      <div class="stage-card" onclick="openStage(2)">
+        <div>
+          <span class="stage-badge">感覚理解 Lv2｜文章題・立式</span>
+          <h2>🕵️ 名探偵のアリバイ検証</h2>
+          <p>事件の証言カードを数式スロットにはめ込み、方程式を組み立てよう！再現シミュレーションで容疑者の足取りを追跡し、トリックを暴け。</p>
+        </div>
+        <div class="stage-footer">
+          <span id="prog-2" style="color:var(--gold-light);">解決: 0 / 3</span>
+          <button class="btn-play">捜査開始</button>
+        </div>
+      </div>
+
+      <!-- Stage 3 -->
+      <div class="stage-card" onclick="openStage(3)">
+        <div>
+          <span class="stage-badge">感覚理解 Lv3｜二次方程式の解</span>
+          <h2>🏹 放物線アーチェリー</h2>
+          <p>弓矢が描く放物線の方程式を読み解き、地面（y = 0）に着弾する地点「解」を予測せよ！黄金の的をセットして一撃で射抜こう。</p>
+        </div>
+        <div class="stage-footer">
+          <span id="prog-3" style="color:var(--gold-light);">命中: 0 / 4</span>
+          <button class="btn-play">競技場へ</button>
+        </div>
+      </div>
+
+      <!-- Stage 4 -->
+      <div class="stage-card" onclick="openStage(4)">
+        <div>
+          <span class="stage-badge">応用ステージ｜連立方程式・加減法</span>
+          <h2>🔯 魔法陣＆連立ハッキング</h2>
+          <p>古代石板の3×3魔法陣から2つの方程式を抽出し、式を何倍かして足し引きする「加減法」で文字を消去！2重セキュリティロックを解除せよ。</p>
+        </div>
+        <div class="stage-footer">
+          <span id="prog-4" style="color:var(--gold-light);">解除: 0 / 3</span>
+          <button class="btn-play">封印に挑む</button>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title">🌀 拡張編：平方根（√）の秘術</h2>
+    <div class="crest-bar small">
+      <div class="crest-slot" id="crest-5">🟦 平方の紋章</div>
+      <div class="crest-slot" id="crest-6">🃏 比較の紋章</div>
+      <div class="crest-slot" id="crest-7">🔓 脱獄の紋章</div>
+      <div class="crest-slot" id="crest-8">🔨 解体の紋章</div>
+      <div class="crest-slot" id="crest-9">🧩 合体の紋章</div>
+      <div class="crest-slot" id="crest-10">🗿 迷宮の紋章</div>
+    </div>
+    <div class="stage-grid">
+      <div class="stage-card" onclick="openStage(5)"><div><span class="stage-badge">感覚理解 Lv1｜平方根の意味</span><h2>🟦 正方形ビルダー</h2><p>方眼の斜めの線で正方形を作り、面積から1辺が √2、√5…になることを発見しよう！</p></div><div class="stage-footer"><span id="prog-5" style="color:var(--gold-light);">クリア: 0 / 5</span><button class="btn-play">作図開始</button></div></div>
+      <div class="stage-card" onclick="openStage(6)"><div><span class="stage-badge">感覚理解 Lv2｜大小比較</span><h2>🃏 ルート・ポーカー</h2><p>3√2 と √19 はどっちが強い？カードを √ の中に入れて強さを見抜く、大小比較バトル！</p></div><div class="stage-footer"><span id="prog-6" style="color:var(--gold-light);">勝利: 0 / 3</span><button class="btn-play">卓につく</button></div></div>
+      <div class="stage-card" onclick="openStage(7)"><div><span class="stage-badge">感覚理解 Lv3｜a√b への変形</span><h2>🔓 ルート脱獄大作戦</h2><p>√の牢屋に閉じ込められた素数たち。同じ数のペアを作って1人になり、外へ脱獄させよう！</p></div><div class="stage-footer"><span id="prog-7" style="color:var(--gold-light);">脱獄: 0 / 4</span><button class="btn-play">作戦開始</button></div></div>
+      <div class="stage-card" onclick="openStage(8)"><div><span class="stage-badge">ゲームモード Lv1｜素因数分解</span><h2>🔨 素因数分解ハンマー</h2><p>流れてくる √ の岩を素数ハンマーで叩き割れ！ペアが揃うと宝石 a√b が現れる。時間との勝負！</p></div><div class="stage-footer"><span id="prog-8" style="color:var(--gold-light);">加工: 0 / 3</span><button class="btn-play">工場へ</button></div></div>
+      <div class="stage-card" onclick="openStage(9)"><div><span class="stage-badge">ゲームモード Lv2｜√の足し算</span><h2>🧩 同類項マージ・パズル</h2><p>2048風スライドパズル。√の中身が同じブロックだけ合体！整理（タップ）の回数が少ないほど高スコア。</p></div><div class="stage-footer"><span id="prog-9" style="color:var(--gold-light);">達成: 0 / 3</span><button class="btn-play">盤面へ</button></div></div>
+      <div class="stage-card" onclick="openStage(10)"><div><span class="stage-badge">ゲームモード Lv3｜±のトラップ</span><h2>🗿 ルート迷路の脱出</h2><p>「9の平方根」と「√9」は別物！石像の引っかけ問題に正しい扉を選び続けて脱出せよ。間違えるとスタートへ。</p></div><div class="stage-footer"><span id="prog-10" style="color:var(--gold-light);">脱出: 0 / 3</span><button class="btn-play">迷宮へ</button></div></div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 1: BALANCE ALCHEMIST ==================== -->
+  <section id="screen-stage1" class="screen">
+    <div class="stage-topbar">
+      <div class="stage-title-group">
+        <h2>⚖️ 試練1：天秤の錬金術師</h2>
+      </div>
+      <div class="level-pills" id="s1-pills"></div>
+      <button class="btn-magic" onclick="openGrimoire(1)">📖 魔法の書（ヒント）</button>
+    </div>
+
+    <div id="s1-feedback" class="feedback-banner">
+      <span>クリスタルや分銅を反対の皿へドラッグ（またはタップ移動）するか、下の錬金術操作で「x = 数字」の形にしよう！</span>
+    </div>
+
+    <div class="eq-display-box">
+      <div class="eq-label">現在の方程式（左右の釣り合い）</div>
+      <div class="eq-formula" id="s1-equation">2x + 3 = x + 7</div>
+    </div>
+
+    <div class="scale-arena">
+      <div class="magic-gate"></div>
+      <div class="pans-container" id="s1-pans">
+        <!-- Left Pan -->
+        <div class="pan-zone" id="pan-left" ondragover="allowDrop(event)" ondrop="dropToken(event, 'left')">
+          <div class="pan-title">左辺（タップ/ドラッグで右へ移項）</div>
+          <div class="pan-items" id="pan-left-items"></div>
+          <div class="pan-plate"></div>
+        </div>
+        <!-- Right Pan -->
+        <div class="pan-zone" id="pan-right" ondragover="allowDrop(event)" ondrop="dropToken(event, 'right')">
+          <div class="pan-title">右辺（タップ/ドラッグで左へ移項）</div>
+          <div class="pan-items" id="pan-right-items"></div>
+          <div class="pan-plate"></div>
+        </div>
+      </div>
+      <div>
+        <div class="scale-pillar"></div>
+        <div class="scale-base"></div>
+      </div>
+    </div>
+
+    <div class="alchemy-controls">
+      <div class="control-group">
+        <h4>① 両辺に同じ数を足す / 引く</h4>
+        <div class="btn-row">
+          <button class="btn-op" onclick="s1AddBoth(-1)">-1</button>
+          <button class="btn-op" onclick="s1AddBoth(1)">+1</button>
+          <button class="btn-op" onclick="s1AddBoth(-2)">-2</button>
+          <button class="btn-op" onclick="s1AddBoth(2)">+2</button>
+          <button class="btn-op" onclick="s1AddBoth(-5)">-5</button>
+          <button class="btn-op" onclick="s1AddBoth(5)">+5</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <h4>② 両辺から x を引く / 足す</h4>
+        <div class="btn-row">
+          <button class="btn-op" onclick="s1AddXBoth(-1)">-x</button>
+          <button class="btn-op" onclick="s1AddXBoth(1)">+x</button>
+          <button class="btn-op" style="border-color:var(--crimson);" onclick="s1Sabotage()">片方だけ+1(実験)</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <h4>③ 両辺を同じ数で割る（仕上げ）</h4>
+        <div class="btn-row">
+          <button class="btn-op" onclick="s1DivideBoth(2)">÷ 2</button>
+          <button class="btn-op" onclick="s1DivideBoth(3)">÷ 3</button>
+          <button class="btn-op" onclick="s1DivideBoth(-1)">× (-1)</button>
+          <button class="btn-secondary" style="padding:5px 10px;" onclick="initS1Level(s1State.level)">やり直す</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 2: DETECTIVE ALIBI ==================== -->
+  <section id="screen-stage2" class="screen">
+    <div class="stage-topbar">
+      <div class="stage-title-group">
+        <h2>🕵️ 試練2：名探偵のアリバイ検証</h2>
+      </div>
+      <div class="level-pills" id="s2-pills"></div>
+      <button class="btn-magic" onclick="openGrimoire(2)">📖 捜査メモ（ヒント）</button>
+    </div>
+
+    <div id="s2-feedback" class="feedback-banner">
+      <span>下の「証言カード」をタップ（またはドラッグ）して数式スロットを埋め、検証再生しよう！</span>
+    </div>
+
+    <div class="corkboard">
+      <div class="case-memo" id="s2-story"></div>
+
+      <div class="formula-builder-area">
+        <div class="builder-hint" id="s2-slot-guide">【立式】 左辺と右辺が等しくなるようにカードを配置せよ</div>
+        <div class="slots-row" id="s2-slots-container"></div>
+        <div class="cards-deck" id="s2-cards-deck"></div>
+        <div style="text-align:center; margin-top:12px; display:flex; justify-content:center; gap:10px;">
+          <button class="btn-primary" onclick="runDetectiveSim()">🎬 アリバイ検証（再生）</button>
+          <button class="btn-secondary" onclick="clearS2Slots()">スロットを空にする</button>
+        </div>
+      </div>
+
+      <div class="sim-canvas-wrap">
+        <canvas id="detectiveCanvas"></canvas>
+      </div>
+
+      <div class="solve-step-box" id="s2-solve-box">
+        <div style="font-weight:bold; color:#a7f3d0;">
+          ✨ 立式成功！では、この方程式を解いて <span style="color:var(--gold); font-size:1.1rem;">x</span> の値を特定せよ！
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;" id="s2-choices"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 3: PARABOLA ARCHERY ==================== -->
+  <section id="screen-stage3" class="screen">
+    <div class="stage-topbar">
+      <div class="stage-title-group">
+        <h2>🏹 試練3：放物線アーチェリー</h2>
+      </div>
+      <div class="level-pills" id="s3-pills"></div>
+      <button class="btn-magic" onclick="openGrimoire(3)">📖 魔法の書（ヒント）</button>
+    </div>
+
+    <div id="s3-feedback" class="feedback-banner">
+      <span>方程式で y = 0 となる x の値（着弾地点）を計算し、黄金の的を移動させて射抜こう！</span>
+    </div>
+
+    <div class="archery-hud">
+      <div>
+        <span style="font-size:0.8rem; color:var(--text-muted);">矢の軌道方程式：</span>
+        <span class="parabola-eq" id="s3-eq-text">y = -x² + 6x</span>
+      </div>
+      <div style="font-size:0.85rem; color:var(--cyan);" id="s3-hint-sub">
+        ヒント：因数分解して y = 0 になる x を探そう
+      </div>
+    </div>
+
+    <div class="canvas-box">
+      <canvas id="archeryCanvas"></canvas>
+    </div>
+
+    <div class="archery-controls">
+      <div class="slider-group">
+        <label>
+          <span>🎯 黄金の的の設置位置（x 座標）</span>
+          <span style="color:var(--gold); font-size:1.1rem;">x = <span id="s3-target-val">3</span></span>
+        </label>
+        <input type="range" id="s3-slider" min="0" max="10" step="1" value="3" oninput="updateArcheryTarget(this.value)">
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn-secondary" onclick="stepArcheryTarget(-1)">◀ -1</button>
+        <button class="btn-secondary" onclick="stepArcheryTarget(1)">+1 ▶</button>
+        <button class="btn-primary" onclick="shootArrow()">🏹 シュート！</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 4: MAGIC SQUARE & HACKING ==================== -->
+  <section id="screen-stage4" class="screen">
+    <div class="stage-topbar">
+      <div class="stage-title-group">
+        <h2>🔯 試練4：魔法陣＆連立ハッキング</h2>
+      </div>
+      <div class="level-pills" id="s4-pills"></div>
+      <button class="btn-magic" onclick="openGrimoire(4)">📖 魔法の書（ヒント）</button>
+    </div>
+
+    <div id="s4-feedback" class="feedback-banner">
+      <span>【フェーズA】縦・横・斜めの合計がすべて同じになるルールから、2つの連立方程式を導き出そう！</span>
+    </div>
+
+    <div class="stage4-layout">
+      <!-- Left: Magic Square Tablet -->
+      <div class="stone-tablet">
+        <div style="color:var(--gold); font-weight:bold; font-family:var(--font-serif);">古代の3×3魔法陣石板</div>
+        <div style="font-size:0.8rem; color:#a8a29e; margin-top:4px;" id="s4-magic-rule">
+          どの列も合計は「15」になる
+        </div>
+        <div class="magic-grid" id="s4-grid"></div>
+        <div style="font-size:0.8rem; color:#d6d3d1; text-align:center; line-height:1.5;" id="s4-extract-note"></div>
+      </div>
+
+      <!-- Right: Simultaneous Equation Terminal -->
+      <div class="hack-terminal">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="color:var(--cyan); font-weight:bold;">🔐 連立セキュリティ端末（加減法）</span>
+            <span style="font-size:0.75rem; color:var(--text-muted);">係数を揃えて消去せよ</span>
+          </div>
+
+          <div class="eq-system-box">
+            <div class="sys-line">
+              <div><span class="sys-tag">式①</span><span id="s4-eq1-disp">x + y = 7</span></div>
+              <div class="mult-controls" id="s4-m1-btns">
+                <button class="btn-mult active" onclick="setS4Mult(1, 1)">×1</button>
+                <button class="btn-mult" onclick="setS4Mult(1, 2)">×2</button>
+                <button class="btn-mult" onclick="setS4Mult(1, 3)">×3</button>
+              </div>
+            </div>
+            <div class="sys-line">
+              <div><span class="sys-tag">式②</span><span id="s4-eq2-disp">2x - y = 5</span></div>
+              <div class="mult-controls" id="s4-m2-btns">
+                <button class="btn-mult active" onclick="setS4Mult(2, 1)">×1</button>
+                <button class="btn-mult" onclick="setS4Mult(2, 2)">×2</button>
+                <button class="btn-mult" onclick="setS4Mult(2, 3)">×3</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="combine-actions">
+            <button class="btn-secondary" style="border-color:var(--emerald); color:#a7f3d0;" onclick="combineS4Equations('add')">
+              ➕ 式① ＋ 式②（足す）
+            </button>
+            <button class="btn-secondary" style="border-color:var(--crimson); color:#fecdd3;" onclick="combineS4Equations('sub')">
+              ➖ 式① － 式②（引く）
+            </button>
+          </div>
+
+          <div class="result-console" id="s4-console">
+            ここに合体結果が表示されます。x または y のどちらかが消えるように倍率と演算を選ぼう！
+          </div>
+        </div>
+
+        <div style="border-top:1px solid #334155; padding-top:12px;">
+          <div style="font-size:0.82rem; color:var(--gold-light); margin-bottom:8px;">
+            🔑 特定したパスワード（x と y の値）を入力して封印解除：
+          </div>
+          <div class="unlock-inputs">
+            <label>x = <input type="number" id="s4-ans-x" placeholder="?"></label>
+            <label>y = <input type="number" id="s4-ans-y" placeholder="?"></label>
+            <button class="btn-primary" onclick="verifyS4Unlock()">封印解除！</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== MODAL ==================== -->
+
+  <!-- ==================== 拡張編 STAGES 5-10 ==================== -->
+  <section id="screen-stage5" class="screen">
+    <div class="stage-topbar"><div class="stage-title-group"><h2>🟦 試練5：正方形ビルダー</h2></div><div class="level-pills" id="s5-pills"></div><button class="btn-magic" onclick="openGrimoire(5)">📖 魔法の書（ヒント）</button></div>
+    <div id="s5-feedback" class="feedback-banner"></div>
+    <div class="x-panel">
+      <div class="x-target" id="s5-target"></div>
+      <svg id="s5-svg" class="x-svg" viewBox="0 0 360 360"></svg>
+      <div class="x-calc" id="s5-calc"></div>
+      <button class="btn-secondary" onclick="X5.reset()">🔄 やり直す</button>
+    </div>
+  </section>
+
+  <section id="screen-stage6" class="screen">
+    <div class="stage-topbar"><div class="stage-title-group"><h2>🃏 試練6：ルート・ポーカー</h2></div><div class="level-pills" id="s6-pills"></div><button class="btn-magic" onclick="openGrimoire(6)">📖 魔法の書（ヒント）</button></div>
+    <div id="s6-feedback" class="feedback-banner"></div>
+    <div class="x-panel">
+      <div class="x-row" id="s6-opp"></div>
+      <div class="poker-table" id="s6-table"></div>
+      <div class="x-row" id="s6-hand"></div>
+      <button class="btn-primary" id="s6-go" onclick="X6.act()">⚔️ このカードで勝負！</button>
+      <div class="x-stat" id="s6-score"></div>
+    </div>
+  </section>
+
+  <section id="screen-stage7" class="screen">
+    <div class="stage-topbar"><div class="stage-title-group"><h2>🔓 試練7：ルート脱獄大作戦</h2></div><div class="level-pills" id="s7-pills"></div><button class="btn-magic" onclick="openGrimoire(7)">📖 魔法の書（ヒント）</button></div>
+    <div id="s7-feedback" class="feedback-banner"></div>
+    <div class="x-panel" id="s7-main"></div>
+  </section>
+
+  <section id="screen-stage8" class="screen">
+    <div class="stage-topbar"><div class="stage-title-group"><h2>🔨 試練8：素因数分解ハンマー</h2></div><div class="level-pills" id="s8-pills"></div><button class="btn-magic" onclick="openGrimoire(8)">📖 魔法の書（ヒント）</button></div>
+    <div id="s8-feedback" class="feedback-banner"></div>
+    <div class="x-panel" id="s8-main"></div>
+  </section>
+
+  <section id="screen-stage9" class="screen">
+    <div class="stage-topbar"><div class="stage-title-group"><h2>🧩 試練9：同類項マージ・パズル</h2></div><div class="level-pills" id="s9-pills"></div><button class="btn-magic" onclick="openGrimoire(9)">📖 魔法の書（ヒント）</button></div>
+    <div id="s9-feedback" class="feedback-banner"></div>
+    <div class="x-panel" id="s9-main"></div>
+  </section>
+
+  <section id="screen-stage10" class="screen">
+    <div class="stage-topbar"><div class="stage-title-group"><h2>🗿 試練10：ルート迷路の脱出</h2></div><div class="level-pills" id="s10-pills"></div><button class="btn-magic" onclick="openGrimoire(10)">📖 魔法の書（ヒント）</button></div>
+    <div id="s10-feedback" class="feedback-banner"></div>
+    <div class="x-panel" id="s10-main"></div>
+  </section>
+
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModalOnBackdrop(event)">
+  <div class="modal-card">
+    <h3 id="modalTitle">📖 魔法の書</h3>
+    <div class="modal-body" id="modalBody"></div>
+    <div style="text-align:right;">
+      <button class="btn-primary" onclick="closeModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   1. WEB AUDIO API SOUND ENGINE (No external audio files)
+   ========================================================================== */
+const SoundEngine = {
+  ctx: null,
+  enabled: true,
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+
+  playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
+    if (!this.enabled) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      if (slideFreq) {
+        osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {}
+  },
+
+  click() { this.playTone(520, 'sine', 0.08, 0.12); },
+  magic() {
+    this.playTone(587.33, 'triangle', 0.18, 0.15, 880);
+    setTimeout(() => this.playTone(880, 'sine', 0.25, 0.12, 1174.66), 80);
+  },
+  tilt() { this.playTone(180, 'sawtooth', 0.28, 0.12, 95); },
+  shoot() { this.playTone(600, 'sine', 0.35, 0.15, 160); },
+  hit() {
+    this.playTone(300, 'triangle', 0.1, 0.2, 120);
+    setTimeout(() => this.playTone(784, 'sine', 0.3, 0.18), 70);
+  },
+  fanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((n, i) => {
+      setTimeout(() => this.playTone(n, 'triangle', 0.35, 0.18), i * 110);
+    });
+  }
+};
+
+function toggleSound() {
+  SoundEngine.enabled = !SoundEngine.enabled;
+  const btn = document.getElementById('soundToggleBtn');
+  btn.textContent = SoundEngine.enabled ? '🔊 効果音: ON' : '🔇 効果音: OFF';
+  if (SoundEngine.enabled) SoundEngine.click();
+}
+
+/* ==========================================================================
+   2. GLOBAL PROGRESS & NAVIGATION
+   ========================================================================== */
+const GameProgress = {
+  s1: [false, false, false, false],
+  s2: [false, false, false],
+  s3: [false, false, false, false],
+  s4: [false, false, false]
+};
+
+function updateHomeUI() {
+  const c1 = GameProgress.s1.filter(Boolean).length;
+  const c2 = GameProgress.s2.filter(Boolean).length;
+  const c3 = GameProgress.s3.filter(Boolean).length;
+  const c4 = GameProgress.s4.filter(Boolean).length;
+
+  document.getElementById('prog-1').textContent = `クリア: ${c1} / 4`;
+  document.getElementById('prog-2').textContent = `解決: ${c2} / 3`;
+  document.getElementById('prog-3').textContent = `命中: ${c3} / 4`;
+  document.getElementById('prog-4').textContent = `解除: ${c4} / 3`;
+
+  if (c1 === 4) document.getElementById('crest-1').classList.add('unlocked');
+  if (c2 === 3) document.getElementById('crest-2').classList.add('unlocked');
+  if (c3 === 4) document.getElementById('crest-3').classList.add('unlocked');
+  if (c4 === 3) document.getElementById('crest-4').classList.add('unlocked');
+  updateExtraHome();
+}
+
+function goHome() {
+  SoundEngine.click();
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById('screen-home').classList.add('active');
+  document.getElementById('homeNavBtn').style.display = 'none';
+  updateHomeUI();
+}
+
+function openStage(stageNum) {
+  SoundEngine.magic();
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById(`screen-stage${stageNum}`).classList.add('active');
+  document.getElementById('homeNavBtn').style.display = 'inline-flex';
+
+  if (stageNum === 1) initS1Level(s1State.level);
+  if (stageNum === 2) initS2Level(s2State.level);
+  if (stageNum === 3) {
+    initS3Level(s3State.level);
+    setTimeout(resizeArcheryCanvas, 50);
+  }
+  if (stageNum === 4) initS4Level(s4State.level);
+  if (stageNum >= 5) XG[stageNum].init(XG[stageNum].level);
+}
+
+/* ==========================================================================
+   3. MODAL & MAGIC GRIMOIRE (Hints & Explanations)
+   ========================================================================== */
+function openModal(title, htmlContent) {
+  document.getElementById('modalTitle').innerHTML = title;
+  document.getElementById('modalBody').innerHTML = htmlContent;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeModal() {
+  SoundEngine.click();
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+function closeModalOnBackdrop(e) {
+  if (e.target.id === 'modalBackdrop') closeModal();
+}
+
+function openGrimoire(stage) {
+  SoundEngine.magic();
+  const guides = {
+    1: `
+      <p><strong>⚖️ 天秤の錬金術の極意（一次方程式）</strong></p>
+      <div class="step-box"><strong>1. 移項のルール：</strong><br>左皿から右皿（または右から左）へ項を移動させると、魔法陣ゲートの力で<strong>プラス（＋）とマイナス（－）が逆転</strong>します。<br>例：左辺の <code>+3</code> を右辺へ移すと <code>-3</code> になります。</div>
+      <div class="step-box"><strong>2. ゴールのかたち：</strong><br>左皿に「<strong>x を1個だけ</strong>」、右皿に「<strong>数字だけ</strong>」を残せば勝利です！<br><code>2x = 6</code> になったら、「÷ 2」ボタンを押して両辺を半分にしましょう。</div>
+    `,
+    2: `
+      <p><strong>🕵️ 名探偵の立式メソッド（文章題）</strong></p>
+      <div class="step-box"><strong>1. 「同じになる量」を見つけよう：</strong><br>追いつく問題では「2人が進んだ<strong>道のり</strong>」が等しくなります。<br><code>道のり ＝ 速さ × 時間</code> を思い出そう！</div>
+      <div class="step-box"><strong>2. 時間のズレに注意：</strong><br>兄が10分先に出発している場合、弟が <code>x</code> 分走ると、兄はそれより10分長く <code>(x + 10)</code> 分歩いています。</div>
+    `,
+    3: `
+      <p><strong>🏹 放物線と二次方程式の解</strong></p>
+      <div class="step-box"><strong>1. 地面に着弾する ＝ y = 0：</strong><br>高さ <code>y</code> が <code>0</code> になる場所が地面です。つまり二次方程式 <code>(xの式) = 0</code> の<strong>解（xの値）</strong>が着弾地点になります！</div>
+      <div class="step-box"><strong>2. 因数分解のヒント：</strong><br>例えば <code>y = -x² + 6x</code> は <code>y = -x(x - 6)</code> と変形できます。<br><code>y = 0</code> になるのは <code>x = 0</code>（発射地点）と <code>x = 6</code>（着弾地点）です！</div>
+    `,
+    4: `
+      <p><strong>🔯 魔法陣と連立方程式（加減法）</strong></p>
+      <div class="step-box"><strong>1. 魔法陣のルール：</strong><br>縦・横・斜めの3マスの合計はすべて同じ（例：15）になります。そこから2つの関係式（式①と式②）が作れます。</div>
+      <div class="step-box"><strong>2. 加減法（文字を1つ消す）：</strong><br>例えば <code>x + y = 7</code> と <code>2x - y = 5</code> なら、そのまま<strong>足す（＋）</strong>と <code>+y</code> と <code>-y</code> が打ち消し合って消え、<code>3x = 12 → x = 4</code> が求まります！</div>
+    `
+  };
+  openModal('📖 錬金術師の魔法の書（解き方ガイド）', guides[stage] || extraGuides[stage]);
+}
+
+/* ==========================================================================
+   4. STAGE 1 LOGIC: BALANCE ALCHEMIST
+   ========================================================================== */
+const s1Levels = [
+  { name: "Lv1: 基礎", desc: "まずは両辺から同じ数を取り除こう", leftX: 1, leftNum: 3, rightX: 0, rightNum: 7 },
+  { name: "Lv2: 移項", desc: "xは左皿へ、数字は右皿へ移項しよう", leftX: 2, leftNum: 2, rightX: 1, rightNum: 6 },
+  { name: "Lv3: 負の数", desc: "マイナスの分銅を移項するとプラスに変わる！", leftX: 3, leftNum: -4, rightX: 1, rightNum: 2 },
+  { name: "Lv4: 係数割り算", desc: "移項で整理したあと、両辺を同じ数で割ろう", leftX: 4, leftNum: -3, rightX: 1, rightNum: 6 }
+];
+
+let s1State = {
+  level: 0,
+  leftX: 0,
+  leftNum: 0,
+  rightX: 0,
+  rightNum: 0,
+  dragItem: null
+};
+
+function renderS1Pills() {
+  const wrap = document.getElementById('s1-pills');
+  wrap.innerHTML = s1Levels.map((lv, idx) => `
+    <button class="level-pill ${idx === s1State.level ? 'active' : ''} ${GameProgress.s1[idx] ? 'done' : ''}"
+      onclick="initS1Level(${idx})">${GameProgress.s1[idx] ? '★' : ''}${lv.name}</button>
+  `).join('');
+}
+
+function initS1Level(idx) {
+  s1State.level = idx;
+  const data = s1Levels[idx];
+  s1State.leftX = data.leftX;
+  s1State.leftNum = data.leftNum;
+  s1State.rightX = data.rightX;
+  s1State.rightNum = data.rightNum;
+
+  renderS1Pills();
+  setS1Feedback(data.desc, 'normal');
+  renderScale();
+}
+
+function setS1Feedback(msg, type = 'normal') {
+  const el = document.getElementById('s1-feedback');
+  el.className = 'feedback-banner' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+  el.innerHTML = `<span>${msg}</span>`;
+}
+
+function formatSideText(xCount, numVal) {
+  let parts = [];
+  if (xCount !== 0) {
+    if (xCount === 1) parts.push('<span class="var-x">x</span>');
+    else if (xCount === -1) parts.push('<span class="var-x">-x</span>');
+    else parts.push(`<span class="var-x">${xCount}x</span>`);
+  }
+  if (numVal !== 0) {
+    if (parts.length > 0) {
+      parts.push(numVal > 0 ? `+ ${numVal}` : `- ${Math.abs(numVal)}`);
+    } else {
+      parts.push(`${numVal}`);
+    }
+  }
+  return parts.length > 0 ? parts.join(' ') : '0';
+}
+
+function renderScale() {
+  // Equation display
+  const eqHtml = `${formatSideText(s1State.leftX, s1State.leftNum)} &nbsp;=&nbsp; ${formatSideText(s1State.rightX, s1State.rightNum)}`;
+  document.getElementById('s1-equation').innerHTML = eqHtml;
+
+  // Render tokens on pans
+  renderPanTokens('left', s1State.leftX, s1State.leftNum);
+  renderPanTokens('right', s1State.rightX, s1State.rightNum);
+
+  // Check Victory: leftX === 1, leftNum === 0, rightX === 0
+  if (s1State.leftX === 1 && s1State.leftNum === 0 && s1State.rightX === 0) {
+    SoundEngine.fanfare();
+    GameProgress.s1[s1State.level] = true;
+    renderS1Pills();
+    updateHomeUI();
+    setS1Feedback(`🎉 錬金成功！未知のクリスタル x の正体は「${s1State.rightNum}」と判明した！`, 'success');
+    if (s1State.level < s1Levels.length - 1) {
+      setTimeout(() => {
+        const fb = document.getElementById('s1-feedback');
+        fb.innerHTML += `<button class="btn-primary" style="padding:5px 12px; font-size:0.82rem;" onclick="initS1Level(${s1State.level + 1})">次の試練へ ▶</button>`;
+      }, 400);
+    } else {
+      setTimeout(() => {
+        openModal('⚖️ 天秤の紋章 獲得！', '<p>すべての天秤パズルを解き明かし、等式の性質と移項を完全にマスターしました！<br>ホームマップに戻って次の試練へ進みましょう。</p>');
+      }, 600);
+    }
+  }
+}
+
+function renderPanTokens(side, xCount, numVal) {
+  const container = document.getElementById(`pan-${side}-items`);
+  container.innerHTML = '';
+
+  // X crystals
+  const absX = Math.abs(xCount);
+  const signX = xCount >= 0 ? 1 : -1;
+  for (let i = 0; i < absX; i++) {
+    const tok = document.createElement('div');
+    tok.className = 'scale-token token-x' + (signX < 0 ? ' neg' : '');
+    tok.textContent = signX > 0 ? 'x' : '-x';
+    tok.draggable = true;
+    tok.title = 'タップまたは反対の皿へドラッグで移項';
+    tok.ondragstart = () => { s1State.dragItem = { side, type: 'x', val: signX }; };
+    tok.onclick = () => transposeToken(side, 'x', signX);
+    container.appendChild(tok);
+  }
+
+  // Number weights (split nicely into tokens)
+  if (numVal !== 0) {
+    const signN = numVal > 0 ? 1 : -1;
+    let rem = Math.abs(numVal);
+    const weights = [];
+    while (rem > 0) {
+      if (rem >= 5) { weights.push(5); rem -= 5; }
+      else if (rem >= 2) { weights.push(2); rem -= 2; }
+      else { weights.push(1); rem -= 1; }
+    }
+    weights.forEach(w => {
+      const val = w * signN;
+      const tok = document.createElement('div');
+      tok.className = 'scale-token token-num' + (val < 0 ? ' neg' : '');
+      tok.textContent = val > 0 ? `+${val}` : `${val}`;
+      tok.draggable = true;
+      tok.title = 'タップまたは反対の皿へドラッグで移項';
+      tok.ondragstart = () => { s1State.dragItem = { side, type: 'num', val }; };
+      tok.onclick = () => transposeToken(side, 'num', val);
+      container.appendChild(tok);
+    });
+  }
+}
+
+function allowDrop(e) {
+  e.preventDefault();
+}
+
+function dropToken(e, targetSide) {
+  e.preventDefault();
+  if (!s1State.dragItem) return;
+  if (s1State.dragItem.side !== targetSide) {
+    transposeToken(s1State.dragItem.side, s1State.dragItem.type, s1State.dragItem.val);
+  }
+  s1State.dragItem = null;
+}
+
+function transposeToken(fromSide, type, val) {
+  SoundEngine.magic();
+  if (fromSide === 'left') {
+    if (type === 'x') {
+      s1State.leftX -= val;
+      s1State.rightX -= val; // Transposing flips sign!
+    } else {
+      s1State.leftNum -= val;
+      s1State.rightNum -= val;
+    }
+  } else {
+    if (type === 'x') {
+      s1State.rightX -= val;
+      s1State.leftX -= val;
+    } else {
+      s1State.rightNum -= val;
+      s1State.leftNum -= val;
+    }
+  }
+  const flipped = -val > 0 ? `+${-val}` : `${-val}`;
+  const label = type === 'x' ? (val > 0 ? '-x' : '+x') : flipped;
+  setS1Feedback(`✨ 移項ゲート通過！符号が反転して反対側の皿に「${label}」として現れた！`);
+  renderScale();
+}
+
+function s1AddBoth(delta) {
+  SoundEngine.click();
+  s1State.leftNum += delta;
+  s1State.rightNum += delta;
+  setS1Feedback(`⚖️ 両辺に ${delta > 0 ? '+' + delta : delta} を操作した。天秤は水平を保っている！`);
+  renderScale();
+}
+
+function s1AddXBoth(deltaX) {
+  SoundEngine.click();
+  s1State.leftX += deltaX;
+  s1State.rightX += deltaX;
+  setS1Feedback(`⚖️ 両辺に ${deltaX > 0 ? '+x' : '-x'} を操作した。釣り合いは完璧だ！`);
+  renderScale();
+}
+
+function s1DivideBoth(divisor) {
+  if (s1State.leftX % divisor !== 0 || s1State.leftNum % divisor !== 0 ||
+      s1State.rightX % divisor !== 0 || s1State.rightNum % divisor !== 0) {
+    SoundEngine.tilt();
+    setS1Feedback(`⚠️ 割り切れない項があるため、${divisor} で割ると分数になってしまう！先に移項して整理しよう。`, 'error');
+    return;
+  }
+  SoundEngine.magic();
+  s1State.leftX /= divisor;
+  s1State.leftNum /= divisor;
+  s1State.rightX /= divisor;
+  s1State.rightNum /= divisor;
+  setS1Feedback(`✨ 両辺を ${divisor} で割った！`);
+  renderScale();
+}
+
+function s1Sabotage() {
+  SoundEngine.tilt();
+  const pans = document.getElementById('s1-pans');
+  pans.style.transform = 'rotate(-9deg)';
+  setS1Feedback('🚨 ガタンッ！片方の皿だけ重さを変えると釣り合いが崩れてしまう！（元に戻しました）', 'error');
+  setTimeout(() => {
+    pans.style.transform = 'rotate(0deg)';
+  }, 850);
+}
+
+/* ==========================================================================
+   5. STAGE 2 LOGIC: DETECTIVE ALIBI BUILDER
+   ========================================================================== */
+const s2Cases = [
+  {
+    title: "事件① 駅前の追跡劇",
+    story: "兄が<strong>分速80m</strong>で家を出発してから<strong>10分後</strong>に、弟が自転車で<strong>分速240m</strong>で同じ道を追いかけた。<br>弟が出発してから <strong>x 分後</strong>に兄に追いつくとき、2人の進んだ道のりが等しくなる方程式を立てよ！",
+    leftLabel: "兄の進んだ道のり（速さ×時間）",
+    rightLabel: "弟の進んだ道のり（速さ×時間）",
+    slots: [
+      { id: 0, side: 'left', placeholder: '速さ' },
+      { id: 1, side: 'left', op: '×', placeholder: '時間' },
+      { id: 2, side: 'right', placeholder: '速さ' },
+      { id: 3, side: 'right', op: '×', placeholder: '時間' }
+    ],
+    cards: ["80", "240", "x", "(x + 10)", "(x - 10)", "10"],
+    checkValid: (vals) => {
+      // Valid: 80 * (x+10) = 240 * x  OR  (x+10) * 80 = x * 240
+      const l = [vals[0], vals[1]].sort().join('*');
+      const r = [vals[2], vals[3]].sort().join('*');
+      return l === "(x + 10)*80" && r === "240*x";
+    },
+    diagnose: (vals) => {
+      if (vals.includes("(x - 10)")) return "⚠️ 兄は10分『先に』出発しているので、弟より10分『多く』歩いています！(x + 10) を使おう。";
+      if (vals.includes("10")) return "⚠️ 10分そのものではなく、弟の時間 x に10分を足した時間を使おう。";
+      return "⚠️ 「道のり ＝ 速さ × 時間」の組み合わせを確認しよう！左辺は兄、右辺は弟だ。";
+    },
+    solution: 5,
+    choices: [3, 5, 8, 10],
+    simConfig: { vA: 80, delayA: 10, vB: 240, targetT: 5, nameA: "兄(80m/分)", nameB: "弟(240m/分)" }
+  },
+  {
+    title: "事件② 怪盗と警部の並走",
+    story: "怪盗が<strong>分速120m</strong>で逃走開始してから<strong>6分後</strong>に、警部がパトカーで<strong>分速300m</strong>で追跡を開始した。<br>警部が出発してから <strong>x 分後</strong>に追いつく方程式を立てよ！",
+    leftLabel: "怪盗の逃げた距離",
+    rightLabel: "警部の追った距離",
+    slots: [
+      { id: 0, side: 'left', placeholder: '速さ' },
+      { id: 1, side: 'left', op: '×', placeholder: '時間' },
+      { id: 2, side: 'right', placeholder: '速さ' },
+      { id: 3, side: 'right', op: '×', placeholder: '時間' }
+    ],
+    cards: ["120", "300", "x", "(x + 6)", "(x - 6)", "6"],
+    checkValid: (vals) => {
+      const l = [vals[0], vals[1]].sort().join('*');
+      const r = [vals[2], vals[3]].sort().join('*');
+      return l === "(x + 6)*120" && r === "300*x";
+    },
+    diagnose: (vals) => {
+      if (vals.includes("(x - 6)")) return "⚠️ 怪盗の方が6分長く走っているので時間は (x + 6) 分になります！";
+      return "⚠️ 怪盗は分速120m、警部は分速300mです。それぞれの「速さ × 時間」を並べよう！";
+    },
+    solution: 4,
+    choices: [2, 4, 6, 9],
+    simConfig: { vA: 120, delayA: 6, vB: 300, targetT: 4, nameA: "怪盗(120m/分)", nameB: "警部(300m/分)" }
+  },
+  {
+    title: "事件③ 峠のすれ違い通信",
+    story: "1周<strong>1800m</strong>の湖の周りを、Aさんは<strong>分速70m</strong>、Bさんは<strong>分速110m</strong>で同じ地点から<strong>反対方向</strong>に同時に出発した。<br>2人が初めて出会うのは出発してから <strong>x 分後</strong>か？（2人の進んだ道のりの和 ＝ 1周分）",
+    leftLabel: "Aさんの道のり ＋ Bさんの道のり",
+    rightLabel: "湖1周の道のり",
+    slots: [
+      { id: 0, side: 'left', placeholder: 'Aの道のり' },
+      { id: 1, side: 'left', op: '＋', placeholder: 'Bの道のり' },
+      { id: 2, side: 'right', placeholder: '全体の距離' }
+    ],
+    cards: ["70x", "110x", "1800", "40x", "70", "110"],
+    checkValid: (vals) => {
+      const l = [vals[0], vals[1]].sort().join('+');
+      return l === "110x+70x" && vals[2] === "1800";
+    },
+    diagnose: () => "⚠️ Aさんが x 分進む道のりは 70x、Bさんは 110x です。2つを足すと湖1周 1800m になります！",
+    solution: 10,
+    choices: [8, 10, 12, 15],
+    simConfig: { mode: 'meet', vA: 70, vB: 110, dist: 1800, targetT: 10, nameA: "Aさん(70m/分)", nameB: "Bさん(110m/分)" }
+  }
+];
+
+let s2State = {
+  level: 0,
+  slotValues: [],
+  selectedSlot: 0,
+  animId: null
+};
+
+function renderS2Pills() {
+  const wrap = document.getElementById('s2-pills');
+  wrap.innerHTML = s2Cases.map((c, idx) => `
+    <button class="level-pill ${idx === s2State.level ? 'active' : ''} ${GameProgress.s2[idx] ? 'done' : ''}"
+      onclick="initS2Level(${idx})">${GameProgress.s2[idx] ? '★' : ''}事件${idx + 1}</button>
+  `).join('');
+}
+
+function initS2Level(idx) {
+  if (s2State.animId) cancelAnimationFrame(s2State.animId);
+  s2State.level = idx;
+  const c = s2Cases[idx];
+  s2State.slotValues = new Array(c.slots.length).fill(null);
+  s2State.selectedSlot = 0;
+
+  renderS2Pills();
+  document.getElementById('s2-story').innerHTML = `<strong>【${c.title}】</strong><br>${c.story}`;
+  document.getElementById('s2-solve-box').classList.remove('visible');
+  setS2Feedback('証言カードをタップして数式スロットを埋めよう！', 'normal');
+
+  renderS2Builder();
+  drawDetectiveCanvas(0, false);
+}
+
+function setS2Feedback(msg, type = 'normal') {
+  const el = document.getElementById('s2-feedback');
+  el.className = 'feedback-banner' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+  el.innerHTML = `<span>${msg}</span>`;
+}
+
+function renderS2Builder() {
+  const c = s2Cases[s2State.level];
+  const container = document.getElementById('s2-slots-container');
+
+  const leftSlots = c.slots.filter(s => s.side === 'left');
+  const rightSlots = c.slots.filter(s => s.side === 'right');
+
+  const renderSlotGroup = (list) => list.map(s => {
+    const val = s2State.slotValues[s.id];
+    const isTarget = s2State.selectedSlot === s.id;
+    return `
+      ${s.op ? `<span style="color:var(--gold); font-weight:bold;">${s.op}</span>` : ''}
+      <div class="eq-slot ${val ? 'filled' : ''} ${isTarget ? 'selected-target' : ''}"
+           onclick="selectS2Slot(${s.id})">
+        ${val || s.placeholder}
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="slot-side">
+      <div class="slot-side-label">${c.leftLabel}</div>
+      <div class="slot-group">${renderSlotGroup(leftSlots)}</div>
+    </div>
+    <div style="font-size:1.6rem; font-weight:bold; color:var(--gold);">＝</div>
+    <div class="slot-side">
+      <div class="slot-side-label">${c.rightLabel}</div>
+      <div class="slot-group">${renderSlotGroup(rightSlots)}</div>
+    </div>
+  `;
+
+  const deck = document.getElementById('s2-cards-deck');
+  deck.innerHTML = c.cards.map(card => `
+    <div class="evidence-card" onclick="placeS2Card('${card}')">${card}</div>
+  `).join('');
+}
+
+function selectS2Slot(slotIdx) {
+  SoundEngine.click();
+  s2State.selectedSlot = slotIdx;
+  renderS2Builder();
+}
+
+function placeS2Card(cardText) {
+  SoundEngine.click();
+  s2State.slotValues[s2State.selectedSlot] = cardText;
+  // Advance to next empty slot
+  const nextEmpty = s2State.slotValues.findIndex(v => v === null);
+  if (nextEmpty !== -1) s2State.selectedSlot = nextEmpty;
+  renderS2Builder();
+}
+
+function clearS2Slots() {
+  SoundEngine.click();
+  s2State.slotValues.fill(null);
+  s2State.selectedSlot = 0;
+  document.getElementById('s2-solve-box').classList.remove('visible');
+  renderS2Builder();
+  drawDetectiveCanvas(0, false);
+}
+
+function runDetectiveSim() {
+  const c = s2Cases[s2State.level];
+  if (s2State.slotValues.some(v => v === null)) {
+    SoundEngine.tilt();
+    setS2Feedback('⚠️ まだ空いている数式スロットがあります！すべてのスロットにカードを入れよう。', 'error');
+    return;
+  }
+
+  const isCorrect = c.checkValid(s2State.slotValues);
+  SoundEngine.shoot();
+
+  let progress = 0;
+  if (s2State.animId) cancelAnimationFrame(s2State.animId);
+
+  function animate() {
+    progress += 0.015;
+    if (progress > 1) progress = 1;
+    drawDetectiveCanvas(progress, isCorrect);
+
+    if (progress < 1) {
+      s2State.animId = requestAnimationFrame(animate);
+    } else {
+      if (isCorrect) {
+        SoundEngine.magic();
+        setS2Feedback('✅ 再現VTR一致！2人がピタリと重なった！最後に方程式を解いて x を求めよう！', 'success');
+        showS2SolveChoices();
+      } else {
+        SoundEngine.tilt();
+        setS2Feedback(c.diagnose(s2State.slotValues), 'error');
+      }
+    }
+  }
+  animate();
+}
+
+function drawDetectiveCanvas(t, isSuccess) {
+  const canvas = document.getElementById('detectiveCanvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width || 600;
+  canvas.height = 150;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Road background
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(20, 75, w - 40, 34);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.moveTo(25, 92);
+  ctx.lineTo(w - 25, 92);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const cfg = s2Cases[s2State.level].simConfig;
+  const startX = 45;
+  const endX = w - 55;
+  const span = endX - startX;
+
+  let posA, posB;
+  if (cfg.mode === 'meet') {
+    // Opposite directions meeting
+    const meetRatio = cfg.vA / (cfg.vA + cfg.vB);
+    if (isSuccess) {
+      posA = startX + span * meetRatio * t;
+      posB = endX - span * (1 - meetRatio) * t;
+    } else {
+      posA = startX + span * 0.25 * t;
+      posB = endX - span * 0.25 * t;
+    }
+  } else {
+    // Chase mode
+    const catchRatio = 0.82;
+    if (isSuccess) {
+      const headStart = 0.35;
+      posA = startX + span * (headStart + (catchRatio - headStart) * t);
+      posB = startX + span * (catchRatio * t);
+    } else {
+      posA = startX + span * (0.4 + 0.45 * t);
+      posB = startX + span * (0.45 * t);
+    }
+  }
+
+  // Draw Runner A
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(posA, 78, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('A', posA, 82);
+  ctx.fillStyle = '#bae6fd';
+  ctx.fillText(cfg.nameA, posA, 55);
+
+  // Draw Runner B
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(posB, 104, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#13111c';
+  ctx.fillText('B', posB, 108);
+  ctx.fillStyle = '#fde68a';
+  ctx.fillText(cfg.nameB, posB, 134);
+
+  if (t >= 1) {
+    ctx.font = 'bold 16px sans-serif';
+    if (isSuccess) {
+      ctx.fillStyle = '#10b981';
+      ctx.fillText('✨ ピタリと一致！（検証成功）', w / 2, 28);
+    } else {
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillText('❌ 位置が合わない…式を見直そう！', w / 2, 28);
+    }
+  }
+}
+
+function showS2SolveChoices() {
+  const c = s2Cases[s2State.level];
+  const box = document.getElementById('s2-solve-box');
+  const choicesEl = document.getElementById('s2-choices');
+  box.classList.add('visible');
+  choicesEl.innerHTML = c.choices.map(val => `
+    <button class="btn-op" style="min-width:64px; font-weight:bold;" onclick="checkS2FinalAnswer(${val})">x = ${val}</button>
+  `).join('');
+}
+
+function checkS2FinalAnswer(val) {
+  const c = s2Cases[s2State.level];
+  if (val === c.solution) {
+    SoundEngine.fanfare();
+    GameProgress.s2[s2State.level] = true;
+    renderS2Pills();
+    updateHomeUI();
+    setS2Feedback(`🎉 事件解決！答えは x = ${val} 分後！完璧な推理だ！`, 'success');
+    if (s2State.level < s2Cases.length - 1) {
+      document.getElementById('s2-choices').innerHTML = `
+        <button class="btn-primary" onclick="initS2Level(${s2State.level + 1})">次の事件へ ▶</button>
+      `;
+    } else {
+      setTimeout(() => {
+        openModal('🔍 推理の紋章 獲得！', '<p>すべての事件のトリックを方程式で解き明かしました！<br>文章題から関係式を導き出す力は本物です。</p>');
+      }, 500);
+    }
+  } else {
+    SoundEngine.tilt();
+    setS2Feedback(`⚠️ x = ${val} を代入すると左右が等しくならないぞ！もう一度計算してみよう。`, 'error');
+  }
+}
+
+/* ==========================================================================
+   6. STAGE 3 LOGIC: PARABOLA ARCHERY
+   ========================================================================== */
+const s3Levels = [
+  {
+    name: "第1射: 基本",
+    eqText: "y = -x² + 6x",
+    hint: "因数分解すると y = -x(x - 6)。y = 0 になる正の解 x は？",
+    fn: (x) => -x * x + 6 * x,
+    answer: 6,
+    maxX: 10,
+    maxY: 12
+  },
+  {
+    name: "第2射: 因数分解型",
+    eqText: "y = -(x - 1)(x - 7)",
+    hint: "x = 1 の地点から発射！もう1つの y = 0 になる x 座標は？",
+    fn: (x) => -(x - 1) * (x - 7),
+    answer: 7,
+    maxX: 10,
+    maxY: 12
+  },
+  {
+    name: "第3射: 2次式展開",
+    eqText: "y = -x² + 8x - 12",
+    hint: "-(x² - 8x + 12) = -(x - 2)(x - 6) に因数分解できる！着弾点は？",
+    fn: (x) => -x * x + 8 * x - 12,
+    answer: 6,
+    maxX: 10,
+    maxY: 8
+  },
+  {
+    name: "第4射: 高台発射",
+    eqText: "y = -x² + 4x + 5",
+    hint: "x = 0 で高さ y = 5 の高台から発射！-(x + 1)(x - 5) = 0 の正の解は？",
+    fn: (x) => -x * x + 4 * x + 5,
+    answer: 5,
+    maxX: 10,
+    maxY: 12
+  }
+];
+
+let s3State = {
+  level: 0,
+  targetX: 3,
+  arrowX: null,
+  arrowTrail: [],
+  animId: null
+};
+
+function renderS3Pills() {
+  const wrap = document.getElementById('s3-pills');
+  wrap.innerHTML = s3Levels.map((lv, idx) => `
+    <button class="level-pill ${idx === s3State.level ? 'active' : ''} ${GameProgress.s3[idx] ? 'done' : ''}"
+      onclick="initS3Level(${idx})">${GameProgress.s3[idx] ? '★' : ''}${lv.name}</button>
+  `).join('');
+}
+
+function initS3Level(idx) {
+  if (s3State.animId) cancelAnimationFrame(s3State.animId);
+  s3State.level = idx;
+  s3State.arrowX = null;
+  s3State.arrowTrail = [];
+  const lv = s3Levels[idx];
+
+  document.getElementById('s3-eq-text').textContent = lv.eqText;
+  document.getElementById('s3-hint-sub').textContent = lv.hint;
+  const slider = document.getElementById('s3-slider');
+  slider.max = lv.maxX;
+  s3State.targetX = Math.floor(lv.maxX / 2);
+  slider.value = s3State.targetX;
+  document.getElementById('s3-target-val').textContent = s3State.targetX;
+
+  renderS3Pills();
+  setS3Feedback('地面（y = 0）に矢が落ちる x 座標を計算して、的をセットしよう！', 'normal');
+  drawArcheryScene();
+}
+
+function setS3Feedback(msg, type = 'normal') {
+  const el = document.getElementById('s3-feedback');
+  el.className = 'feedback-banner' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+  el.innerHTML = `<span>${msg}</span>`;
+}
+
+function updateArcheryTarget(val) {
+  s3State.targetX = parseInt(val, 10);
+  document.getElementById('s3-target-val').textContent = s3State.targetX;
+  s3State.arrowTrail = [];
+  drawArcheryScene();
+}
+
+function stepArcheryTarget(delta) {
+  const lv = s3Levels[s3State.level];
+  let next = s3State.targetX + delta;
+  if (next < 0) next = 0;
+  if (next > lv.maxX) next = lv.maxX;
+  document.getElementById('s3-slider').value = next;
+  updateArcheryTarget(next);
+  SoundEngine.click();
+}
+
+function resizeArcheryCanvas() {
+  const canvas = document.getElementById('archeryCanvas');
+  if (!canvas) return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width || 700;
+  canvas.height = 310;
+  drawArcheryScene();
+}
+
+function shootArrow() {
+  if (s3State.animId) cancelAnimationFrame(s3State.animId);
+  const lv = s3Levels[s3State.level];
+  SoundEngine.shoot();
+
+  // Determine start X where y >= 0
+  let startX = 0;
+  while (lv.fn(startX) < 0 && startX < lv.answer) startX += 0.1;
+
+  let curX = startX;
+  s3State.arrowTrail = [];
+
+  function step() {
+    curX += 0.12;
+    const curY = lv.fn(curX);
+    s3State.arrowTrail.push({ x: curX, y: Math.max(0, curY) });
+    drawArcheryScene();
+
+    if (curY <= 0 && curX > startX + 0.3) {
+      // Landed at lv.answer
+      const landedX = lv.answer;
+      s3State.arrowTrail.push({ x: landedX, y: 0 });
+      drawArcheryScene();
+
+      if (s3State.targetX === landedX) {
+        SoundEngine.hit();
+        SoundEngine.fanfare();
+        GameProgress.s3[s3State.level] = true;
+        renderS3Pills();
+        updateHomeUI();
+        setS3Feedback(`🎯 クリティカルヒット！x = ${landedX} のとき y = 0 となり、的のど真ん中を射抜いた！`, 'success');
+        if (s3State.level < s3Levels.length - 1) {
+          setTimeout(() => {
+            document.getElementById('s3-feedback').innerHTML += `
+              <button class="btn-primary" style="padding:5px 12px; font-size:0.82rem;" onclick="initS3Level(${s3State.level + 1})">次の的へ ▶</button>
+            `;
+          }, 400);
+        } else {
+          setTimeout(() => {
+            openModal('🏹 軌道の紋章 獲得！', '<p>二次方程式の解と、放物線が x 軸（y = 0）と交わる点の完全な一致をマスターしました！</p>');
+          }, 600);
+        }
+      } else {
+        SoundEngine.tilt();
+        setS3Feedback(`💨 惜しい！矢は x = ${landedX} の地点に着弾した！（現在の的は x = ${s3State.targetX}）`, 'error');
+      }
+    } else {
+      s3State.animId = requestAnimationFrame(step);
+    }
+  }
+  step();
+}
+
+function drawArcheryScene() {
+  const canvas = document.getElementById('archeryCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const lv = s3Levels[s3State.level];
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#0f172a');
+  sky.addColorStop(0.75, '#1e293b');
+  sky.addColorStop(1, '#064e3b');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 48;
+  const padR = 30;
+  const padT = 25;
+  const padB = 42;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const toPxX = (x) => padL + (x / lv.maxX) * plotW;
+  const toPxY = (y) => (h - padB) - (y / lv.maxY) * plotH;
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= lv.maxX; x++) {
+    const px = toPxX(x);
+    ctx.beginPath();
+    ctx.moveTo(px, padT);
+    ctx.lineTo(px, h - padB);
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(x, px, h - padB + 18);
+  }
+  for (let y = 0; y <= lv.maxY; y += 2) {
+    const py = toPxY(y);
+    ctx.beginPath();
+    ctx.moveTo(padL, py);
+    ctx.lineTo(w - padR, py);
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'right';
+    ctx.fillText(y, padL - 8, py + 4);
+  }
+
+  // Ground (y = 0)
+  ctx.fillStyle = '#10b981';
+  ctx.fillRect(0, h - padB, w, 6);
+  ctx.fillStyle = '#6ee7b7';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('地面 (y = 0)', padL + 6, h - padB + 32);
+
+  // Y axis
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, h - padB);
+  ctx.stroke();
+
+  // Launch preview guide (only first 1.2 units so player still calculates landing)
+  ctx.strokeStyle = 'rgba(245, 197, 66, 0.45)';
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  let started = false;
+  for (let x = 0; x <= 2.2; x += 0.1) {
+    const y = lv.fn(x);
+    if (y >= 0) {
+      if (!started) { ctx.moveTo(toPxX(x), toPxY(y)); started = true; }
+      else ctx.lineTo(toPxX(x), toPxY(y));
+    }
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Target on Ground
+  const tx = toPxX(s3State.targetX);
+  const ty = toPxY(0);
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.ellipse(tx, ty - 2, 18, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.ellipse(tx, ty - 2, 10, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`🎯 的(x=${s3State.targetX})`, tx, ty - 14);
+
+  // Arrow Trail
+  if (s3State.arrowTrail.length > 0) {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    s3State.arrowTrail.forEach((pt, i) => {
+      const px = toPxX(pt.x);
+      const py = toPxY(pt.y);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    const last = s3State.arrowTrail[s3State.arrowTrail.length - 1];
+    const lx = toPxX(last.x);
+    const ly = toPxY(last.y);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(lx, ly, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillText(`(${last.x.toFixed(1)}, ${last.y.toFixed(1)})`, lx, ly - 10);
+  }
+}
+
+/* ==========================================================================
+   7. STAGE 4 LOGIC: MAGIC SQUARE & SIMULTANEOUS EQUATION HACKING
+   ========================================================================== */
+const s4Levels = [
+  {
+    name: "封印Ⅰ: 基本加減法",
+    magicSum: 15,
+    grid: [
+      { text: "8", val: 8, alg: false },
+      { text: "1", val: 1, alg: false },
+      { text: "6", val: 6, alg: false },
+      { text: "x - 1", val: 3, alg: true },
+      { text: "5", val: 5, alg: false },
+      { text: "x + y", val: 7, alg: true },
+      { text: "4", val: 4, alg: false },
+      { text: "9", val: 9, alg: false },
+      { text: "2x - y", val: 2, alg: true }
+    ],
+    extractNote: "2行目の合計：(x - 1) + 5 + (x + y) = 15 → 式①<br>右列の合計：6 + (x + y) + (2x - y) = 15 → 整理すると下の2式になる！",
+    eq1: { a: 1, b: 1, c: 7, label: "x + y = 7" },
+    eq2: { a: 2, b: -1, c: 5, label: "2x - y = 5" },
+    ansX: 4,
+    ansY: 3
+  },
+  {
+    name: "封印Ⅱ: 倍数揃え",
+    magicSum: 15,
+    grid: [
+      { text: "2", val: 2, alg: false },
+      { text: "9", val: 9, alg: false },
+      { text: "4", val: 4, alg: false },
+      { text: "x + y", val: 7, alg: true },
+      { text: "5", val: 5, alg: false },
+      { text: "3", val: 3, alg: false },
+      { text: "6", val: 6, alg: false },
+      { text: "1", val: 1, alg: false },
+      { text: "x + 2y", val: 8, alg: true }
+    ],
+    extractNote: "2行目より (x + y) + 5 + 3 = 15 → x + y = 7<br>3行目より 6 + 1 + (x + 2y) = 15 → x + 2y = 8",
+    eq1: { a: 1, b: 1, c: 7, label: "x + y = 7" },
+    eq2: { a: 1, b: 2, c: 8, label: "x + 2y = 8" },
+    ansX: 6,
+    ansY: 1
+  },
+  {
+    name: "封印Ⅲ: 錬金マスター",
+    magicSum: 18,
+    grid: [
+      { text: "7", val: 7, alg: false },
+      { text: "2", val: 2, alg: false },
+      { text: "9", val: 9, alg: false },
+      { text: "2x + y", val: 8, alg: true },
+      { text: "6", val: 6, alg: false },
+      { text: "4", val: 4, alg: false },
+      { text: "3", val: 3, alg: false },
+      { text: "x + y", val: 10, alg: true },
+      { text: "5", val: 5, alg: false }
+    ],
+    extractNote: "どの列の合計も「18」！<br>2行目：2x + y = 8 ／ 3行目：x + y = 10（負の解も使いこなせ！）",
+    eq1: { a: 2, b: 1, c: 8, label: "2x + y = 8" },
+    eq2: { a: 1, b: 1, c: 10, label: "x + y = 10" },
+    ansX: -2,
+    ansY: 12
+  }
+];
+
+let s4State = {
+  level: 0,
+  m1: 1,
+  m2: 1,
+  unlocked: false
+};
+
+function renderS4Pills() {
+  const wrap = document.getElementById('s4-pills');
+  wrap.innerHTML = s4Levels.map((lv, idx) => `
+    <button class="level-pill ${idx === s4State.level ? 'active' : ''} ${GameProgress.s4[idx] ? 'done' : ''}"
+      onclick="initS4Level(${idx})">${GameProgress.s4[idx] ? '★' : ''}${lv.name}</button>
+  `).join('');
+}
+
+function initS4Level(idx) {
+  s4State.level = idx;
+  s4State.m1 = 1;
+  s4State.m2 = 1;
+  s4State.unlocked = false;
+
+  const lv = s4Levels[idx];
+  renderS4Pills();
+
+  document.getElementById('s4-magic-rule').textContent = `どの列（縦・横・斜め）も合計は「${lv.magicSum}」になる`;
+  document.getElementById('s4-extract-note').innerHTML = lv.extractNote;
+  document.getElementById('s4-ans-x').value = '';
+  document.getElementById('s4-ans-y').value = '';
+  document.getElementById('s4-console').innerHTML = '係数を揃えて「式① ＋ 式②」または「式① － 式②」を押し、文字を1つ消去しよう！';
+
+  updateS4MultButtons();
+  renderS4Grid();
+  updateS4EqDisplay();
+  setS4Feedback('加減法で x と y の正体を暴き、石板の封印を解除せよ！', 'normal');
+}
+
+function setS4Feedback(msg, type = 'normal') {
+  const el = document.getElementById('s4-feedback');
+  el.className = 'feedback-banner' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+  el.innerHTML = `<span>${msg}</span>`;
+}
+
+function renderS4Grid() {
+  const lv = s4Levels[s4State.level];
+  const grid = document.getElementById('s4-grid');
+  grid.innerHTML = lv.grid.map(cell => `
+    <div class="magic-cell ${cell.alg ? 'algebra' : ''} ${s4State.unlocked ? 'unlocked-cell' : ''}">
+      ${s4State.unlocked ? cell.val : cell.text}
+    </div>
+  `).join('');
+}
+
+function setS4Mult(eqNum, mult) {
+  SoundEngine.click();
+  if (eqNum === 1) s4State.m1 = mult;
+  else s4State.m2 = mult;
+  updateS4MultButtons();
+  updateS4EqDisplay();
+}
+
+function updateS4MultButtons() {
+  [1, 2].forEach(num => {
+    const wrap = document.getElementById(`s4-m${num}-btns`);
+    const cur = num === 1 ? s4State.m1 : s4State.m2;
+    Array.from(wrap.children).forEach((btn, i) => {
+      btn.classList.toggle('active', (i + 1) === cur);
+    });
+  });
+}
+
+function formatLinear(a, b, c) {
+  let s = '';
+  if (a !== 0) s += (a === 1 ? 'x' : a === -1 ? '-x' : `${a}x`);
+  if (b !== 0) {
+    const bSign = b > 0 ? (s ? ' + ' : '') : (s ? ' - ' : '-');
+    const bAbs = Math.abs(b) === 1 ? 'y' : `${Math.abs(b)}y`;
+    s += `${bSign}${bAbs}`;
+  }
+  if (!s) s = '0';
+  return `${s} = ${c}`;
+}
+
+function updateS4EqDisplay() {
+  const lv = s4Levels[s4State.level];
+  const { m1, m2 } = s4State;
+  document.getElementById('s4-eq1-disp').textContent = formatLinear(lv.eq1.a * m1, lv.eq1.b * m1, lv.eq1.c * m1);
+  document.getElementById('s4-eq2-disp').textContent = formatLinear(lv.eq2.a * m2, lv.eq2.b * m2, lv.eq2.c * m2);
+}
+
+function combineS4Equations(op) {
+  const lv = s4Levels[s4State.level];
+  const sign = op === 'add' ? 1 : -1;
+  const resA = lv.eq1.a * s4State.m1 + sign * (lv.eq2.a * s4State.m2);
+  const resB = lv.eq1.b * s4State.m1 + sign * (lv.eq2.b * s4State.m2);
+  const resC = lv.eq1.c * s4State.m1 + sign * (lv.eq2.c * s4State.m2);
+
+  const resStr = formatLinear(resA, resB, resC);
+  const consoleEl = document.getElementById('s4-console');
+
+  if (resA === 0 && resB !== 0) {
+    SoundEngine.magic();
+    const yVal = resC / resB;
+    consoleEl.innerHTML = `✨ <strong>x の消去に成功！</strong><br>合体結果：<code>${resStr}</code> → <strong>y = ${yVal}</strong> が判明！`;
+  } else if (resB === 0 && resA !== 0) {
+    SoundEngine.magic();
+    const xVal = resC / resA;
+    consoleEl.innerHTML = `✨ <strong>y の消去に成功！</strong><br>合体結果：<code>${resStr}</code> → <strong>x = ${xVal}</strong> が判明！`;
+  } else {
+    SoundEngine.click();
+    consoleEl.innerHTML = `合体結果：<code>${resStr}</code><br><span style="color:#fca5a5;">まだ x と y の両方が残っています。倍率や足す・引くを変えて片方を消そう！</span>`;
+  }
+}
+
+function verifyS4Unlock() {
+  const lv = s4Levels[s4State.level];
+  const inX = parseInt(document.getElementById('s4-ans-x').value, 10);
+  const inY = parseInt(document.getElementById('s4-ans-y').value, 10);
+
+  if (inX === lv.ansX && inY === lv.ansY) {
+    SoundEngine.fanfare();
+    s4State.unlocked = true;
+    GameProgress.s4[s4State.level] = true;
+    renderS4Grid();
+    renderS4Pills();
+    updateHomeUI();
+    setS4Feedback(`🎉 封印解除成功！魔法陣のすべてのマスが輝き、合計「${lv.magicSum}」が証明された！`, 'success');
+
+    if (s4State.level < s4Levels.length - 1) {
+      setTimeout(() => {
+        document.getElementById('s4-feedback').innerHTML += `
+          <button class="btn-primary" style="padding:5px 12px; font-size:0.82rem;" onclick="initS4Level(${s4State.level + 1})">次の封印へ ▶</button>
+        `;
+      }, 400);
+    } else {
+      setTimeout(() => {
+        openModal('🔯 秘陣の紋章 獲得＆全試練制覇！', '<p>おめでとうございます！魔法陣と連立方程式の加減法を見事に解き明かしました！<br>あなたは真の「方程式の錬金術師」です！</p>');
+      }, 600);
+    }
+  } else {
+    SoundEngine.tilt();
+    setS4Feedback('🚨 パスワード不一致！加減法で求めた値を元の式に代入して確かめよう。', 'error');
+  }
+}
+
+
+/* ==========================================================================
+   5. 拡張編：平方根ステージ（5〜10）
+   ========================================================================== */
+const XCFG = {
+  5:  { lv: 5, crest: '🟦 平方の紋章' },
+  6:  { lv: 3, crest: '🃏 比較の紋章' },
+  7:  { lv: 4, crest: '🔓 脱獄の紋章' },
+  8:  { lv: 3, crest: '🔨 解体の紋章' },
+  9:  { lv: 3, crest: '🧩 合体の紋章' },
+  10: { lv: 3, crest: '🗿 迷宮の紋章' }
+};
+const XLABEL = { 5: 'クリア', 6: '勝利', 7: '脱獄', 8: '加工', 9: '達成', 10: '脱出' };
+for (const n in XCFG) GameProgress['s' + n] = Array(XCFG[n].lv).fill(false);
+
+function radHTML(a, b) {
+  if (b === 1) return String(a);
+  return (a > 1 ? a : '') + `<span class="rt">√<span class="rb">${b}</span></span>`;
+}
+function rx(s) { return s.replace(/\[r:([^\]]+)\]/g, '<span class="rt">√<span class="rb">$1</span></span>'); }
+function factorize(n) { const f = []; for (let p = 2; p * p <= n; p++) while (n % p === 0) { f.push(p); n /= p; } if (n > 1) f.push(n); return f; }
+function simplifyRoot(b) { let a = 1, r = b; for (let s = 2; s * s <= r; s++) while (r % (s * s) === 0) { a *= s; r /= s * s; } return [a, r]; }
+function isSqFree(b) { return simplifyRoot(b)[1] === b; }
+function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+
+function updateExtraHome() {
+  for (const n in XCFG) {
+    const c = GameProgress['s' + n].filter(Boolean).length, t = XCFG[n].lv;
+    const el = document.getElementById('prog-' + n);
+    if (el) el.textContent = `${XLABEL[n]}: ${c} / ${t}`;
+    if (c === t) document.getElementById('crest-' + n).classList.add('unlocked');
+  }
+}
+function xPills(n) {
+  document.getElementById(`s${n}-pills`).innerHTML = Array.from({ length: XCFG[n].lv }, (_, i) =>
+    `<button class="level-pill ${i === XG[n].level ? 'active' : ''} ${GameProgress['s' + n][i] ? 'done' : ''}" onclick="XG[${n}].init(${i})">Lv${i + 1}</button>`).join('');
+}
+function xFb(n, msg, type = 'normal') {
+  const el = document.getElementById(`s${n}-feedback`);
+  el.className = 'feedback-banner' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+  el.innerHTML = `<span>${msg}</span>`;
+}
+function xClear(n, lv, msg) {
+  SoundEngine.fanfare();
+  GameProgress['s' + n][lv] = true;
+  xPills(n); updateHomeUI();
+  xFb(n, msg, 'success');
+  const el = document.getElementById(`s${n}-feedback`);
+  if (lv < XCFG[n].lv - 1) {
+    el.innerHTML += `<button class="btn-primary" style="padding:5px 12px;font-size:.82rem" onclick="XG[${n}].init(${lv + 1})">次へ ▶</button>`;
+  } else if (GameProgress['s' + n].every(Boolean)) {
+    setTimeout(() => openModal(`${XCFG[n].crest} 獲得！`, '<p>このステージを全部クリアしました！おめでとう！</p>'), 600);
+  }
+}
+
+/* ---------- 5: 正方形ビルダー ---------- */
+const X5 = {
+  level: 0, targets: [2, 5, 10, 8, 13], p1: null, p2: null, solved: false, bad: false, S: 44, O: 26,
+  init(lv) {
+    this.level = lv; this.p1 = null; this.p2 = null; this.solved = false; this.bad = false;
+    xPills(5);
+    document.getElementById('s5-target').innerHTML = `面積が <b>${this.targets[lv]}</b> の正方形を作れ！（斜めの線もOK）`;
+    xFb(5, 'ドットを2つタップして1辺を決めよう。その辺をもとに正方形ができます。');
+    this.draw();
+  },
+  reset() { this.init(this.level); },
+  xy(i, j) { return [this.O + i * this.S, this.O + (7 - j) * this.S]; },
+  click(i, j) {
+    if (this.solved) return;
+    SoundEngine.click();
+    if (!this.p1 || this.p2) { this.p1 = [i, j]; this.p2 = null; this.bad = false; xFb(5, '始点を決めた！次に終点のドットをタップ。'); }
+    else { if (i === this.p1[0] && j === this.p1[1]) return; this.p2 = [i, j]; this.judge(); }
+    this.draw();
+  },
+  sq() {
+    const [x1, y1] = this.p1, [x2, y2] = this.p2, dx = x2 - x1, dy = y2 - y1;
+    for (const [vx, vy] of [[-dy, dx], [dy, -dx]]) {
+      const pts = [[x1, y1], [x2, y2], [x2 + vx, y2 + vy], [x1 + vx, y1 + vy]];
+      if (pts.every(([x, y]) => x >= 0 && x <= 7 && y >= 0 && y <= 7)) return pts;
+    }
+    return null;
+  },
+  judge() {
+    const dx = this.p2[0] - this.p1[0], dy = this.p2[1] - this.p1[1], area = dx * dx + dy * dy, T = this.targets[this.level];
+    if (!this.sq()) { this.bad = true; SoundEngine.tilt(); xFb(5, '⚠️ 正方形が方眼からはみ出す！別の場所で作ろう。', 'error'); return; }
+    this.bad = false;
+    if (area === T) {
+      this.solved = true;
+      const [a, r] = simplifyRoot(T);
+      xClear(5, this.level, `✨ 面積${T}の正方形が完成！1辺の長さは ${radHTML(1, T)} ≒ ${Math.sqrt(T).toFixed(3)}${a > 1 ? `（= ${radHTML(a, r)}）` : ''}`);
+    } else { SoundEngine.tilt(); xFb(5, `面積は ${area}。目標は ${T}… 別の斜め線を探そう！`, 'error'); }
+  },
+  draw() {
+    let s = '';
+    const pts = this.p1 && this.p2 ? this.sq() : null;
+    if (pts) {
+      const poly = pts.map(([x, y]) => this.xy(x, y).join(',')).join(' ');
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const [bx, by] = this.xy(Math.min(...xs), Math.max(...ys));
+      const w = (Math.max(...xs) - Math.min(...xs)) * this.S;
+      s += `<rect x="${bx}" y="${by}" width="${w}" height="${(Math.max(...ys) - Math.min(...ys)) * this.S}" fill="none" stroke="#6b7280" stroke-dasharray="5 4"/>`;
+      s += `<polygon points="${poly}" fill="rgba(56,189,248,.28)" stroke="${this.solved ? '#f5c542' : '#38bdf8'}" stroke-width="3"/>`;
+      const [ax, ay] = this.xy(...this.p1), [cx, cy] = this.xy(...this.p2);
+      const mid = [(ax + cx) / 2, (ay + cy) / 2];
+      const ctr = pts.reduce((p, q) => [p[0] + this.xy(...q)[0] / 4, p[1] + this.xy(...q)[1] / 4], [0, 0]);
+      let ox = mid[0] - ctr[0], oy = mid[1] - ctr[1]; const L = Math.hypot(ox, oy) || 1;
+      const lx = mid[0] + ox / L * 22, ly = mid[1] + oy / L * 22;
+      const dx = this.p2[0] - this.p1[0], dy = this.p2[1] - this.p1[1], area = dx * dx + dy * dy;
+      s += this.solved
+        ? `<text x="${lx}" y="${ly + 6}" text-anchor="middle" font-size="22" font-weight="bold" fill="#f5c542" style="filter:drop-shadow(0 0 6px #f5c542)">√<tspan style="text-decoration:overline">${area}</tspan></text>`
+        : `<text x="${lx}" y="${ly + 6}" text-anchor="middle" font-size="22" fill="#9ca3af">？</text>`;
+      s += `<text x="${(ctr[0])}" y="${ctr[1] + 6}" text-anchor="middle" font-size="18" fill="#e5e7eb">面積 ${area}</text>`;
+    } else if (this.p1 && this.p2) {
+      const [ax, ay] = this.xy(...this.p1), [cx, cy] = this.xy(...this.p2);
+      s += `<line x1="${ax}" y1="${ay}" x2="${cx}" y2="${cy}" stroke="#f43f5e" stroke-width="3"/>`;
+    }
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+      const [x, y] = this.xy(i, j);
+      const on = (this.p1 && this.p1[0] === i && this.p1[1] === j) || (this.p2 && this.p2[0] === i && this.p2[1] === j);
+      s += `<circle cx="${x}" cy="${y}" r="${on ? 6 : 3.5}" fill="${on ? '#f5c542' : '#9ca3af'}"/><circle cx="${x}" cy="${y}" r="16" fill="transparent" style="cursor:pointer" onclick="X5.click(${i},${j})"/>`;
+    }
+    document.getElementById('s5-svg').innerHTML = s;
+    let calc = '';
+    if (this.p1 && this.p2) {
+      const a = Math.abs(this.p2[0] - this.p1[0]), b = Math.abs(this.p2[1] - this.p1[1]);
+      calc = (a * b === 0)
+        ? `辺が方眼に沿っている → 1辺 ${a + b}、面積 ${(a + b) ** 2}`
+        : `外側の大きな正方形 (${a}+${b})² = ${(a + b) ** 2} から、まわりの直角三角形4つ（${a}×${b}÷2 が4つ = ${2 * a * b}）を引く<br>→ 面積 = ${(a + b) ** 2} − ${2 * a * b} = <b style="color:var(--gold)">${a * a + b * b}</b>（横${a}・縦${b} の斜め線）`;
+    } else calc = 'ヒント：横にa、縦にbだけ進む斜め線を1辺にすると、面積は a² + b² になる！';
+    document.getElementById('s5-calc').innerHTML = calc;
+  }
+};
+
+/* ---------- 6: ルート・ポーカー ---------- */
+const X6 = {
+  level: 0, hand: [], opp: [], usedH: [], usedO: [], peeked: [], round: 0, sel: -1, me: 0, op: 0, peeks: 0, phase: 'pick', last: null,
+  gen(lv) {
+    const cfg = [{ am: 3, bs: [2, 3, 5], mm: 20 }, { am: 4, bs: [2, 3, 5, 6, 7], mm: 35 }, { am: 5, bs: [2, 3, 5, 6, 7, 10, 11], mm: 60 }][lv];
+    const cards = [], seen = new Set(); let g = 0;
+    while (cards.length < 10 && g++ < 800) {
+      const r = Math.random(); let a, b;
+      if (r < .2) { a = 2 + Math.floor(Math.random() * (cfg.am + 3)); b = 1; }
+      else if (r < .45) { a = 1; b = 2 + Math.floor(Math.random() * cfg.mm); if (Number.isInteger(Math.sqrt(b))) continue; }
+      else { a = 2 + Math.floor(Math.random() * (cfg.am - 1)); b = cfg.bs[Math.floor(Math.random() * cfg.bs.length)]; }
+      const v = a * a * b; if (seen.has(v)) continue; seen.add(v); cards.push({ a, b, v });
+    }
+    return cards;
+  },
+  init(lv) {
+    this.level = lv; const c = this.gen(lv);
+    this.hand = c.slice(0, 5); this.opp = c.slice(5, 10);
+    this.usedH = Array(5).fill(false); this.usedO = Array(5).fill(false); this.peeked = Array(5).fill(false);
+    this.round = 0; this.sel = -1; this.me = 0; this.op = 0; this.peeks = 0; this.phase = 'pick'; this.last = null;
+    xPills(6); xFb(6, '5回勝負！出すカードを選ぼう。迷ったら「√形に変換」で中を見られるけど減点（−3）。3勝で勝利！');
+    this.render();
+  },
+  sel_(i) { if (this.phase !== 'pick' || this.usedH[i]) return; this.sel = i; SoundEngine.click(); this.render(); },
+  peek(i) { if (this.peeked[i]) return; this.peeked[i] = true; this.peeks++; SoundEngine.magic(); this.render(); },
+  act() {
+    if (this.phase === 'pick') {
+      if (this.sel < 0) { xFb(6, 'まず出すカードを選んでね。', 'error'); return; }
+      const free = this.usedO.map((u, i) => u ? -1 : i).filter(i => i >= 0), oi = free[Math.floor(Math.random() * free.length)];
+      const mc = this.hand[this.sel], oc = this.opp[oi]; this.usedH[this.sel] = true; this.usedO[oi] = true;
+      const win = mc.v > oc.v; if (win) this.me++; else this.op++;
+      this.last = { mc, oc, win }; this.phase = 'result'; this.sel = -1;
+      win ? SoundEngine.hit() : SoundEngine.tilt();
+      xFb(6, win ? `✅ 勝ち！ ${rx(`[r:${mc.v}]`)} > ${rx(`[r:${oc.v}]`)}。全部 √ の形にすれば比べられる。` : `❌ 負け… ${rx(`[r:${mc.v}]`)} < ${rx(`[r:${oc.v}]`)}。`, win ? 'success' : 'error');
+    } else if (this.phase === 'result') {
+      this.round++; this.last = null;
+      if (this.round >= 5) { this.finish(); return; }
+      this.phase = 'pick'; xFb(6, '次のカードを選ぼう！');
+    } else { this.init(this.level); return; }
+    this.render();
+  },
+  finish() {
+    this.phase = 'end'; const sc = this.me * 10 - this.peeks * 3;
+    if (this.me >= 3) xClear(6, this.level, `🏆 ${this.me}勝${this.op}敗！ スコア ${sc}点（変換 ${this.peeks}回）`);
+    else xFb(6, `😢 ${this.me}勝${this.op}敗…負け。もう一度配り直そう。`, 'error');
+    this.render();
+  },
+  card(c, i, peekable) {
+    const sub = this.peeked[i] ? '= ' + radHTML(1, c.v) : '';
+    return `<div class="pcard ${this.sel === i ? 'sel' : ''} ${this.usedH[i] ? 'used' : ''}" onclick="X6.sel_(${i})"><div>${radHTML(c.a, c.b)}</div><div class="pc-sub">${sub}</div>${peekable && !this.peeked[i] ? `<button class="pc-peek" onclick="event.stopPropagation();X6.peek(${i})">🔍√形に変換(−3)</button>` : '<span></span>'}</div>`;
+  },
+  render() {
+    document.getElementById('s6-opp').innerHTML = this.usedO.map(u => `<div class="pcard back ${u ? 'used' : ''}">?</div>`).join('');
+    document.getElementById('s6-hand').innerHTML = this.hand.map((c, i) => this.card(c, i, true)).join('');
+    const L = this.last;
+    document.getElementById('s6-table').innerHTML = L
+      ? `<div class="pcard ${L.win ? 'win' : ''}" style="cursor:default"><div>${radHTML(L.mc.a, L.mc.b)}</div><div class="pc-sub">= ${radHTML(1, L.mc.v)}</div></div><div>${L.win ? '＞' : '＜'}</div><div class="pcard ${L.win ? '' : 'win'}" style="cursor:default"><div>${radHTML(L.oc.a, L.oc.b)}</div><div class="pc-sub">= ${radHTML(1, L.oc.v)}</div></div>`
+      : '<span style="opacity:.7;font-size:1rem">カードを選んで「勝負！」</span>';
+    document.getElementById('s6-go').textContent = this.phase === 'pick' ? '⚔️ このカードで勝負！' : this.phase === 'result' ? (this.round >= 4 ? '結果を見る ▶' : '次のラウンドへ ▶') : '🔄 もう一度配る';
+    document.getElementById('s6-score').innerHTML = `<span>ラウンド ${Math.min(this.round + 1, 5)} / 5</span><span>あなた ${this.me}勝</span><span>相手 ${this.op}勝</span><span>変換 ${this.peeks}回</span>`;
+  }
+};
+
+/* ---------- 7: ルート脱獄大作戦 ---------- */
+const X7 = {
+  level: 0, Ns: [12, 45, 72, 180], tiles: [], out: [], sel: -1, done: false, err: [],
+  col: { 2: '#fb7185', 3: '#38bdf8', 5: '#34d399', 7: '#fbbf24' }, emo: { 2: '🐱', 3: '🐶', 5: '🐰', 7: '🐼' },
+  init(lv) {
+    this.level = lv; this.N = this.Ns[lv];
+    this.tiles = factorize(this.N).map((p, i) => ({ id: i, p })); this.out = []; this.sel = -1; this.done = false; this.err = [];
+    xPills(7); xFb(7, '同じ数字を2人タップしてペアにしよう。ペアは1人になって牢屋の外へ脱獄！');
+    this.render();
+  },
+  tap(id) {
+    if (this.done) return; this.err = [];
+    if (this.sel === id) { this.sel = -1; this.render(); return; }
+    if (this.sel < 0) { this.sel = id; SoundEngine.click(); this.render(); return; }
+    const A = this.tiles.find(t => t.id === this.sel), B = this.tiles.find(t => t.id === id);
+    if (A.p === B.p) {
+      SoundEngine.hit(); this.tiles = this.tiles.filter(t => t !== A && t !== B); this.out.push(A.p); this.sel = -1;
+      xFb(7, `✨ ${A.p} と ${A.p} がペア！ 1人の「${A.p}」になって脱獄！（${A.p}×${A.p} の √ は ${A.p} になる）`);
+      this.render(); this.check();
+    } else {
+      SoundEngine.tilt(); this.err = [A.id, B.id]; this.sel = -1;
+      xFb(7, `${A.p} と ${B.p} は違う数字…同じ数のペアだけが脱獄できる！`, 'error'); this.render();
+    }
+  },
+  check() {
+    const ps = this.tiles.map(t => t.p);
+    if (new Set(ps).size === ps.length) {
+      this.done = true; const a = this.out.reduce((x, y) => x * y, 1), b = ps.reduce((x, y) => x * y, 1);
+      xClear(7, this.level, `🎉 脱獄成功！ ${radHTML(1, this.N)} = ${radHTML(a, b)}`); this.render();
+    }
+  },
+  chip(t, clickable) {
+    return `<div class="chip ${this.sel === t.id ? 'sel' : ''} ${this.err.includes(t.id) ? 'shake' : ''} ${clickable ? '' : 'out'}" style="background:${this.col[t.p] || '#c4b5fd'}" ${clickable ? `onclick="X7.tap(${t.id})"` : ''}>${this.emo[t.p] || '🦊'}<small>${t.p}</small></div>`;
+  },
+  render() {
+    const a = this.out.reduce((x, y) => x * y, 1), b = this.tiles.reduce((x, y) => x * y.p, 1);
+    document.getElementById('s7-main').innerHTML = `
+      <div class="x-target">${radHTML(1, this.N)} = ${this.N} = ${factorize(this.N).join(' × ')}　→　今の形：<b>${radHTML(a, b)}</b></div>
+      <div class="prison-wrap"><span class="big-root">√</span><div class="prison-box">${this.tiles.map(t => this.chip(t, true)).join('') || '<span style="color:#9ca3af">（空っぽ）</span>'}</div></div>
+      <div class="x-row"><span>🏃 外に出た仲間：</span>${this.out.map((p, i) => (i ? '<span>×</span>' : '') + this.chip({ id: 'o' + i, p }, false)).join('') || '<span style="color:#9ca3af">まだいない</span>'}${this.out.length ? `<span>= ${a}</span>` : ''}</div>
+      <button class="btn-secondary" onclick="X7.init(X7.level)">🔄 最初から</button>`;
+  }
+};
+
+/* ---------- 8: 素因数分解ハンマー ---------- */
+const X8 = {
+  level: 0, lists: [[8, 12, 18, 20, 27], [48, 50, 72, 75, 98], [180, 252, 288, 300, 360]], times: [22, 18, 15],
+  rocks: [], i: 0, lives: 3, score: 0, combo: 0, over: false, fin: false, cur: 1, cnt: {}, coef: 1, left: 0, limit: 1, t: null,
+  init(lv) {
+    this.level = lv; this.rocks = shuffle(this.lists[lv].slice()); this.i = 0; this.lives = 3; this.score = 0; this.combo = 0; this.over = false;
+    xPills(8); xFb(8, '岩 √N を素数ハンマーで叩いて割ろう！同じ素数が2回そろうとペアになり、外に出て宝石 a√b ができる。'); this.start();
+  },
+  start() {
+    clearInterval(this.t); this.cur = this.rocks[this.i]; this.cnt = {}; this.coef = 1; this.fin = false;
+    this.limit = this.times[this.level]; this.left = this.limit; this.render();
+    this.t = setInterval(() => this.tick(), 100);
+  },
+  odd() { return Object.entries(this.cnt).reduce((x, [p, c]) => x * (c % 2 ? +p : 1), 1); },
+  tick() {
+    if (!document.getElementById('screen-stage8').classList.contains('active')) { clearInterval(this.t); return; }
+    if (this.fin || this.over) return;
+    this.left -= 0.1;
+    if (this.left <= 0) {
+      this.lives--; this.combo = 0; this.fin = true; SoundEngine.tilt();
+      if (this.lives <= 0) { this.lose(); return; }
+      xFb(8, '⏰ 時間切れ！岩が詰まった…（ライフ −1）', 'error'); this.render(); setTimeout(() => this.next(), 1000); return;
+    }
+    const bar = document.getElementById('s8-bar'); if (bar) { bar.style.width = (this.left / this.limit * 100) + '%'; bar.className = this.left < 5 ? 'low' : ''; document.getElementById('s8-time').textContent = Math.ceil(this.left) + '秒'; }
+  },
+  hit(p) {
+    if (this.fin || this.over) return;
+    if (this.cur % p !== 0) { this.left = Math.max(0.2, this.left - 2); this.combo = 0; SoundEngine.tilt(); xFb(8, `${p} では割れない！（−2秒）`, 'error'); this.render(); return; }
+    this.cur /= p; this.cnt[p] = (this.cnt[p] || 0) + 1; SoundEngine.hit();
+    if (this.cnt[p] % 2 === 0) { this.coef *= p; this.combo++; this.score += 10 + this.combo * 2; xFb(8, `💥 ${p} がペア成立！ ${p} が外に出た！`); }
+    else xFb(8, `🔨 ${p} で割った！ 残りは ${this.cur}`);
+    if (this.cur === 1) {
+      this.fin = true; this.score += Math.ceil(this.left) * 2;
+      xFb(8, `💎 加工完了！ ${radHTML(1, this.rocks[this.i])} → ${radHTML(this.coef, this.odd())}`, 'success'); this.render(); setTimeout(() => this.next(), 1200); return;
+    }
+    this.render();
+  },
+  next() {
+    if (this.over) return; this.i++;
+    if (this.i >= this.rocks.length) { clearInterval(this.t); this.over = true; xClear(8, this.level, `🏭 全部加工！ スコア ${this.score}点（ライフ ${this.lives}）`); this.render(); }
+    else this.start();
+  },
+  lose() {
+    this.over = true; clearInterval(this.t); xFb(8, '💀 ライフがなくなった…', 'error');
+    document.getElementById('s8-feedback').innerHTML += `<button class="btn-primary" style="padding:5px 12px;font-size:.82rem" onclick="X8.init(X8.level)">もう一度 ▶</button>`; this.render();
+  },
+  render() {
+    const hit = Object.entries(this.cnt).map(([p, c]) => `${p}${c > 1 ? '×' + c : ''}`).join('、') || 'まだなし';
+    document.getElementById('s8-main').innerHTML = `
+      <div class="x-stat"><span>${'❤️'.repeat(this.lives)}${'🖤'.repeat(3 - this.lives)}</span><span>岩 ${Math.min(this.i + 1, this.rocks.length)} / ${this.rocks.length}</span><span>スコア ${this.score}</span><span>コンボ ${this.combo}</span></div>
+      <div class="rock">${radHTML(1, this.rocks[Math.min(this.i, this.rocks.length - 1)])}</div>
+      <div class="timebar"><div id="s8-bar" style="width:${this.left / this.limit * 100}%"></div></div><div id="s8-time" style="font-size:.85rem;color:var(--text-muted)">${Math.ceil(this.left)}秒</div>
+      <div class="x-calc">叩いた素数：${hit}　／　残り：${this.cur}<br>今の形：<b style="font-size:1.4rem;color:var(--gold)">${radHTML(this.coef, this.cur * this.odd())}</b></div>
+      <div class="x-row">${[2, 3, 5, 7].map(p => `<button class="hammer" onclick="X8.hit(${p})">🔨 ${p}</button>`).join('')}</div>`;
+  }
+};
+
+/* ---------- 9: 同類項マージ・パズル ---------- */
+const X9 = {
+  level: 0, goals: [5, 6, 8], pools: [
+    [[1, 2], [1, 3], [1, 8], [1, 12], [1, 2], [1, 3]],
+    [[1, 2], [1, 3], [1, 5], [1, 8], [1, 12], [1, 18], [1, 20], [1, 27], [1, 45]],
+    [[1, 2], [1, 3], [1, 5], [1, 6], [1, 8], [1, 12], [1, 18], [1, 20], [1, 48], [1, 50], [1, 75], [2, 8]]
+  ],
+  board: [], score: 0, taps: 0, won: false, over: false, down: null,
+  init(lv) {
+    this.level = lv; this.board = Array.from({ length: 4 }, () => Array(4).fill(null)); this.score = 0; this.taps = 0; this.won = false; this.over = false;
+    this.spawn(); this.spawn(); xPills(9);
+    xFb(9, `矢印キー／スワイプ／ボタンで動かす。√の中身が同じ「整理済み」ブロックだけ合体！ 目標：係数 ${this.goals[lv]} のブロック。ふちが赤いブロックはタップで整理（−5点）。`);
+    this.render();
+  },
+  spawn() {
+    const empty = []; this.board.forEach((row, r) => row.forEach((t, c) => { if (!t) empty.push([r, c]); }));
+    if (!empty.length) return;
+    const [r, c] = empty[Math.floor(Math.random() * empty.length)], p = this.pools[this.level][Math.floor(Math.random() * this.pools[this.level].length)];
+    this.board[r][c] = { a: p[0], b: p[1] };
+  },
+  tap(r, c) {
+    const t = this.board[r][c]; if (!t || isSqFree(t.b) || this.won || this.over) return;
+    const [s, rem] = simplifyRoot(t.b), before = radHTML(t.a, t.b); t.a *= s; t.b = rem; this.taps++; this.score = Math.max(0, this.score - 5);
+    SoundEngine.magic(); xFb(9, `✨ 整理！ ${before} → ${radHTML(t.a, t.b)}（整理回数 ${this.taps}）`); this.render(); this.after();
+  },
+  move(dir) {
+    if (this.won || this.over) return; let moved = false;
+    for (let k = 0; k < 4; k++) {
+      let idx = [0, 1, 2, 3].map(t => dir < 2 ? [k, t] : [t, k]); if (dir === 1 || dir === 3) idx.reverse();
+      const tiles = idx.map(([r, c]) => this.board[r][c]).filter(Boolean), out = [];
+      for (let i = 0; i < tiles.length; i++) {
+        const t = tiles[i], n = tiles[i + 1];
+        if (n && t.b === n.b && isSqFree(t.b)) {
+          const m = { a: t.a + n.a, b: t.b }; this.score += m.a * 10; out.push(m); i++; SoundEngine.hit();
+          xFb(9, `💥 合体！ ${radHTML(t.a, t.b)} + ${radHTML(n.a, n.b)} = ${radHTML(m.a, m.b)}`);
+        } else out.push(t);
+      }
+      idx.forEach(([r, c], i) => { const nt = out[i] || null; if (this.board[r][c] !== nt) moved = true; this.board[r][c] = nt; });
+    }
+    if (moved) { this.spawn(); this.render(); this.after(); }
+  },
+  after() {
+    const g = this.goals[this.level];
+    if (this.board.some(row => row.some(t => t && isSqFree(t.b) && t.a >= g))) {
+      this.won = true; const bonus = this.taps === 0 ? 100 : 0; this.score += bonus; this.render();
+      xClear(9, this.level, `🏆 係数${g}達成！ スコア ${this.score}点（整理回数 ${this.taps}${bonus ? '・ノータップボーナス+100' : ''}）`); return;
+    }
+    const can = this.board.some((row, r) => row.some((t, c) => !t || !isSqFree(t.b) || (c < 3 && this.board[r][c + 1] && this.board[r][c + 1].b === t.b) || (r < 3 && this.board[r + 1][c] && this.board[r + 1][c].b === t.b)));
+    if (!can) { this.over = true; xFb(9, '💀 動かせない…ゲームオーバー。', 'error'); }
+  },
+  render() {
+    const hue = b => `hsl(${(b * 47) % 360},70%,72%)`;
+    document.getElementById('s9-main').innerHTML = `
+      <div class="x-stat"><span>スコア ${this.score}</span><span>整理回数 ${this.taps}</span><span>目標：係数${this.goals[this.level]}</span></div>
+      <div class="mboard" id="s9-board">${this.board.map((row, r) => row.map((t, c) => t
+        ? `<div class="mtile ${isSqFree(t.b) ? '' : 'raw'}" data-r="${r}" data-c="${c}" style="${isSqFree(t.b) ? 'background:' + hue(t.b) : ''}">${radHTML(t.a, t.b)}</div>`
+        : '<div class="mtile empty"></div>').join('')).join('')}</div>
+      <div class="arrows"><span></span><button class="btn-secondary" onclick="X9.move(2)">↑</button><span></span><button class="btn-secondary" onclick="X9.move(0)">←</button><button class="btn-secondary" onclick="X9.move(3)">↓</button><button class="btn-secondary" onclick="X9.move(1)">→</button></div>
+      <button class="btn-secondary" onclick="X9.init(X9.level)">🔄 リスタート</button>`;
+    const bd = document.getElementById('s9-board');
+    bd.onpointerdown = e => { this.down = [e.clientX, e.clientY, e.target]; };
+    bd.onpointerup = e => {
+      if (!this.down) return; const dx = e.clientX - this.down[0], dy = e.clientY - this.down[1], tg = this.down[2]; this.down = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) { const el = tg.closest && tg.closest('.mtile[data-r]'); if (el) this.tap(+el.dataset.r, +el.dataset.c); }
+      else if (Math.abs(dx) > Math.abs(dy)) this.move(dx < 0 ? 0 : 1); else this.move(dy < 0 ? 2 : 3);
+    };
+  }
+};
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('screen-stage9').classList.contains('active')) return;
+  const m = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3 }[e.key];
+  if (m !== undefined) { e.preventDefault(); X9.move(m); }
+});
+
+/* ---------- 10: ルート迷路の脱出 ---------- */
+const X10 = {
+  level: 0, qs: [], room: 0, locked: false, pools: [
+    [
+      { q: '9 の平方根は？', c: '±3', w: '3', e: '平方根は「2乗すると9になる数」。3 と −3 の2つある！' },
+      { q: '[r:9] は？', c: '3', w: '±3', e: '√ は「正の平方根だけ」を表す記号。[r:9] = 3 のみ。' },
+      { q: 'x² = 25 の解は？', c: 'x = ±5', w: 'x = 5', e: '2乗して25になるのは 5 と −5。方程式の解は両方！' },
+      { q: '[r:16] は？', c: '4', w: '±4', e: '[r:16] は正のほうだけで 4。' },
+      { q: '4 の平方根は？', c: '±2', w: '2', e: '「〜の平方根」と聞かれたら正負の2つ。4 の平方根は ±2。' },
+      { q: '[r:49] は？', c: '7', w: '±7', e: '[r:49] は 7 だけ。' }
+    ],
+    [
+      { q: 'x² = 7 の解は？', c: 'x = ±[r:7]', w: 'x = [r:7]', e: '2乗して7になる数は [r:7] と −[r:7] の両方。' },
+      { q: '[r:(−3)²] は？', c: '3', w: '−3', e: 'まず (−3)² = 9。[r:9] = 3。' },
+      { q: '(−5)² の平方根は？', c: '±5', w: '5', e: '(−5)² = 25。25 の平方根は ±5。' },
+      { q: '[r:36] − [r:4] は？', c: '4', w: '[r:32]', e: '6 − 2 = 4。√の中どうしを引いてはダメ！' },
+      { q: '0 の平方根は？', c: '0', w: '±0', e: '0 は正でも負でもないので、平方根は 0 だけ。' },
+      { q: '[r:25] + [r:9] は？', c: '8', w: '[r:34]', e: '5 + 3 = 8。√の中を足してはダメ！' }
+    ],
+    [
+      { q: '([r:5])² は？', c: '5', w: '±5', e: '[r:5] を2乗すると、√が外れて 5。' },
+      { q: '−[r:9] は？', c: '−3', w: '±3', e: '[r:9] = 3 に − がついて −3。' },
+      { q: '[r:(−7)²] は？', c: '7', w: '−7', e: '(−7)² = 49、[r:49] = 7。' },
+      { q: '16 の平方根を √ を使わずに表すと？', c: '±4', w: '4', e: '16 の平方根は ±4。' },
+      { q: 'x² = 12 の解は？', c: 'x = ±2[r:3]', w: 'x = 2[r:3]', e: '[r:12] = 2[r:3]。解は ± の両方。' },
+      { q: '[r:25] × [r:4] は？', c: '10', w: '±10', e: '5 × 2 = 10。√ は正だけ。' }
+    ]
+  ],
+  init(lv) { this.level = lv; this.locked = false; xPills(10); this.deal(); xFb(10, '石像の問題に答えて正しい扉を選ぼう。間違えるとスタートに戻される！'); },
+  deal() { this.qs = shuffle(this.pools[this.level].slice()).map(q => ({ ...q, flip: Math.random() < .5 })); this.room = 0; this.render(); },
+  pick(side) {
+    if (this.locked) return; const q = this.qs[this.room];
+    if (side === (q.flip ? 1 : 0)) {
+      SoundEngine.hit(); this.room++;
+      if (this.room >= this.qs.length) { this.render(); xClear(10, this.level, `🚪 迷宮を脱出！ 最後の解説：${rx(q.e)}`); return; }
+      xFb(10, `✅ 正解！ ${rx(q.e)}`, 'success');
+    } else {
+      SoundEngine.tilt(); this.locked = true; xFb(10, `💀 落とし穴！ ${rx(q.e)} …スタートに戻される！`, 'error');
+      setTimeout(() => { this.locked = false; this.deal(); }, 2400); return;
+    }
+    this.render();
+  },
+  render() {
+    const n = this.qs.length, q = this.qs[Math.min(this.room, n - 1)];
+    const opts = q.flip ? [q.w, q.c] : [q.c, q.w];
+    document.getElementById('s10-main').innerHTML = `
+      <div class="x-row" style="font-size:1.4rem">${this.qs.map((_, i) => i < this.room ? '✅' : i === this.room ? '🧙' : '▫️').join(' ')}</div>
+      <div style="font-size:3rem">🗿</div>
+      <div class="bubble">${this.room >= n ? '…見事だ。通ってよい。' : rx(q.q)}</div>
+      <div class="doors">${this.room >= n ? '' : opts.map((o, i) => `<button class="door" onclick="X10.pick(${i})">${rx(o)}</button>`).join('')}</div>`;
+  }
+};
+
+const XG = { 5: X5, 6: X6, 7: X7, 8: X8, 9: X9, 10: X10 };
+const extraGuides = {
+  5: `<p><strong>🟦 正方形ビルダー</strong></p><div class="step-box">方眼の「横にa・縦にb」進む斜め線を1辺にすると、正方形の面積は <code>a² + b²</code>。<br>例：横1・縦1 → 面積2、横1・縦2 → 面積5。</div><div class="step-box"><strong>面積が2の正方形の1辺</strong>は、2乗して2になる数。それを記号で <code>√2</code> と書きます。√ は「面積から求めた1辺の長さ」です！</div>`,
+  6: `<p><strong>🃏 ルート・ポーカー</strong></p><div class="step-box">外の数字は2乗して √ の中に入れると比べやすい。<br><code>3√2 = √(3²×2) = √18</code>、<code>4 = √16</code>。<br>√の中の数が大きいほど強いカードです。</div>`,
+  7: `<p><strong>🔓 ルート脱獄大作戦</strong></p><div class="step-box">√の中の数を素因数分解し、<strong>同じ数が2つ</strong>で1組。1組は √ の外に1つ出られます。<br>例：<code>√12 = √(2×2×3) = 2√3</code></div>`,
+  8: `<p><strong>🔨 素因数分解ハンマー</strong></p><div class="step-box">小さい素数（2, 3, 5, 7）から順に割っていこう。同じ素数が2回出たら、その素数が外へ。<br>例：<code>√72 = √(2×2×2×3×3) = 2×3×√2 = 6√2</code></div>`,
+  9: `<p><strong>🧩 同類項マージ・パズル</strong></p><div class="step-box">√の中が同じ数どうしだけ足せる：<code>2√3 + 3√3 = 5√3</code>。<br><code>√2 + √3</code> はこれ以上まとめられない。<br><code>√8</code> は <code>2√2</code> に整理すれば √2 と合体できる！ ただし整理（タップ）は1回ごとに−5点。</div>`,
+  10: `<p><strong>🗿 ルート迷路の脱出</strong></p><div class="step-box"><strong>「9の平方根」</strong> → <code>±3</code>（2つ）<br><strong>「√9」</strong> → <code>3</code>（正の方だけ）<br>「〜の平方根」「x² = 〜 の解」は ± をつける。√ の記号が書かれていたら正だけ！</div>`
+};
+
+// Initialize on load
+window.addEventListener('resize', () => {
+  if (document.getElementById('screen-stage3').classList.contains('active')) {
+    resizeArcheryCanvas();
+  }
+});
+updateHomeUI();
+</script>
+</body>
+</html>

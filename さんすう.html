@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>さんすうアドベンチャー</title>
+<style>
+:root{--bg:#fff7e6;--fg:#2b2b3a;--card:#fff;--ac:#ff7a59;--b1:#3b82f6;--b2:#ef4444;--line:#e0d6c2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b2e;--fg:#f1efff;--card:#2a2945;--line:#47446b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1b2e;--fg:#f1efff;--card:#2a2945;--line:#47446b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;text-align:center}
+#app{max-width:720px;margin:auto;padding:12px}
+h1{margin:.3em 0}h2{text-align:left;border-left:8px solid var(--ac);padding-left:8px}
+button{font:inherit;font-weight:700;padding:.6em 1em;border:0;border-radius:12px;background:var(--ac);color:#fff;cursor:pointer}
+button:disabled{opacity:.35}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.card{background:var(--card);color:var(--fg);border:2px solid var(--line);display:flex;flex-direction:column;gap:4px;align-items:center;padding:14px}
+.card .ic{font-size:2.4em}.card small{opacity:.75;font-weight:400}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:8px 0}
+.opt{min-width:84px;font-size:1.2em}
+.board{display:grid;gap:2px;max-width:420px;margin:auto}
+.board div,.shape div{aspect-ratio:1;border-radius:3px}
+.board div{background:var(--card);border:1px solid var(--line)}
+.c1{background:var(--b1)!important}.c2{background:var(--b2)!important}
+.sel{outline:3px solid gold}.pv{background:#facc15!important}
+.shape{display:grid;gap:2px;width:min(100%,320px);margin:auto}
+.shape .on{background:#a3e635;box-shadow:0 0 8px #a3e635}
+.shape.hint .cut{border:2px dashed var(--ac)}
+.fr{display:inline-flex;flex-direction:column;align-items:center;font-size:2.2em;font-weight:800;line-height:1.1;min-width:2em}
+.ln{display:block;width:100%;height:4px;background:currentColor;border-radius:2px}
+.big{font-size:1.4em;margin:10px}
+.lane{background:var(--card);color:var(--fg);border:3px solid var(--line);width:44%;min-height:130px}
+.gauge{height:12px;background:var(--line);border-radius:6px;margin-top:8px;overflow:hidden}.gauge i{display:block;height:100%;background:var(--b1)}
+.track{position:relative;height:44px;background:var(--card);border-radius:10px;border:2px solid var(--line);font-size:28px;text-align:right}
+.track span{position:absolute;top:2px;transition:left .5s}
+canvas{width:100%;max-width:640px;border-radius:12px}
+input[type=number]{font:inherit;width:5em;padding:.4em}
+.res{padding:30px 0}
+:root{--bg:#fff3f0;--ac:#ff9f8a;--b1:#7aa7ff;--b2:#ff8fa3;--line:#f6e1d8;--card:#fffdfb}
+body{background:linear-gradient(160deg,#fff3f0,#f3f0ff 60%,#eafaf3) fixed;font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+button{border-radius:999px;background:linear-gradient(#ffb8a8,var(--ac));box-shadow:0 4px 12px #ff9f8a55;transition:transform .15s}
+button:active{transform:scale(.95)}
+.card{border:0;border-radius:26px;box-shadow:0 8px 22px #b8a2d433}
+.board div{border-radius:7px;border-color:transparent}
+.shape div{border-radius:7px}
+.lane,.track,canvas,.gauge{border-radius:24px}
+h2{border:0;background:#ffffffb0;border-radius:999px;padding:.3em 1em;display:block;width:fit-content;box-shadow:0 3px 10px #b8a2d422}
+input{border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--fg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) body{background:linear-gradient(160deg,#2a2646,#1f2b3d) fixed}:root:not([data-theme="light"]){--card:#363256}:root:not([data-theme="light"]) h2{background:#ffffff18}}
+</style></head>
+<body><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),R=n=>Math.floor(Math.random()*n),A=a=>a[R(a.length)],gcd=(a,b)=>b?gcd(b,a%b):a;
+const fr=(a,b)=>`<span class=fr><span>${a}</span><span class=ln></span><span>${b}</span></span>`;
+let total=0,sc=0,cid,app=$('#app');
+const CATS=[
+{t:'📐 面積',g:[{id:'area1',i:'🟦',n:'陣取りブロックバトル',d:'サイコロの面積で長方形をかこめ!'},{id:'area2',i:'👹',n:'影絵モンスターハンター',d:'L字の面積を求めてビーム!'},{id:'area3',i:'🤖',n:'図形合体ロボットファクトリー',d:'パーツを合体して指定面積に'},{id:'area4',i:'🧞',n:'マジック・カーペットの仕立て屋',d:'平行四辺形の穴を直そう'}]},
+{t:'🍰 分数',g:[{id:'frac1',i:'🥷',n:'約分スライサー',d:'竹をスパッと既約分数に'},{id:'frac2',i:'🏎️',n:'分数レース・グランプリ',d:'大きい分数のレーンへ!'},{id:'frac3',i:'🧪',n:'魔法のポーション調合師',d:'混ぜて目標の量をつくろう'},{id:'frac4',i:'🏴‍☠️',n:'お宝山分けパイレーツ',d:'金貨を割合どおりに分配'}]},
+{t:'📏 角度',g:[{id:'angle1',i:'💣',n:'大砲アイランド',d:'角度を決めて島にめいちゅう'},{id:'angle2',i:'🕵️',n:'名探偵の時計トリック',d:'針の角度で金庫を開けろ'},{id:'angle3',i:'🔐',n:'開けゴマ!回転ロック解除',d:'回転の角度をたし引き'},{id:'angle4',i:'🦾',n:'ロボットアーム・クレーン',d:'関節の角度を組み合わせ'}]}];
+const NM={};CATS.forEach(c=>c.g.forEach(g=>NM[g.id]=g.i+' '+g.n));
+function hub(){app.innerHTML=`<h1>🎮 さんすうアドベンチャー</h1><p>ごうけいポイント: <b>${total}</b></p>`+CATS.map(c=>`<h2>${c.t}</h2><div class=grid>${c.g.map(g=>`<button class=card onclick="start('${g.id}')"><span class=ic>${g.i}</span><b>${g.n}</b><small>${g.d}</small></button>`).join('')}</div>`).join('')}
+function start(id){cid=id;sc=0;app.innerHTML=`<div class=bar><button onclick=hub()>← もどる</button><b>${NM[id]}</b><span>⭐<b id=scv>0</b></span></div><div id=g></div>`;GAMES[id]($('#g'))}
+const add=n=>{sc+=n;total+=n;$('#scv').textContent=sc};
+const fin=(g,t)=>{g.innerHTML=`<div class=res><h2 style="border:0;text-align:center">${t}</h2><p>スコア: ${sc}</p><button onclick=start(cid)>もういちど</button> <button onclick=hub()>メニューへ</button></div>`};
+const GAMES={};
+
+/* 陣取りブロックバトル */
+GAMES.area1=g=>{const N=10,o=Array(N*N).fill(0);let t,turn=1,f=null,ps=0,done=0;
+g.innerHTML=`<p>あなた=🟦 / CPU=🟥　サイコロの面積ぴったりの長方形を、2つのすみをタップしてかこもう!</p><h3 id=msg></h3><div id=bd class=board style="grid-template-columns:repeat(${N},1fr)"></div><p><button id=pb>パス</button></p>`;
+const bd=$('#bd'),cs=[],msg=s=>$('#msg').textContent=s,paint=()=>cs.forEach((d,i)=>d.className='c'+o[i]);
+for(let i=0;i<N*N;i++){const d=document.createElement('div');d.onclick=()=>pick(i);d.onmouseenter=()=>pv(i);bd.append(d);cs.push(d)}
+const cells=(a,b,c,d)=>{const r=[];for(let y=a;y<=c;y++)for(let x=b;x<=d;x++)r.push(y*N+x);return r};
+const nb=(i,p)=>{const y=i/N|0,x=i%N;return[[1,0],[-1,0],[0,1],[0,-1]].filter(([dy,dx])=>{const Y=y+dy,X=x+dx;return Y>=0&&Y<N&&X>=0&&X<N&&o[Y*N+X]==p}).length};
+const ok=(a,b,c,d,p)=>{const L=cells(a,b,c,d);if(L.some(i=>o[i]))return 0;return !o.includes(p)||L.some(i=>nb(i,p))};
+const moves=p=>{const m=[];for(let w=1;w<=t;w++)if(t%w==0){const h=t/w;if(w>N||h>N)continue;for(let y=0;y+h<=N;y++)for(let x=0;x+w<=N;x++)if(ok(y,x,y+h-1,x+w-1,p))m.push([y,x,y+h-1,x+w-1])}return m};
+const rs=n=>[...Array(n)].map((_,i)=>i+1).filter(w=>n%w==0&&w<=n/w).map(w=>w+'×'+n/w).join(' / ');
+const roll=()=>{t=A([4,6,8,9,10,12]);if(turn==1)msg(`🎲 ${t}マス! (${rs(t)})`+(moves(1).length?'':' おける場所なし→パス'));else msg('CPUのばん…')};
+const over=()=>{done=1;const n1=o.filter(v=>v==1).length,n2=o.filter(v=>v==2).length;add(n1+(n1>n2?30:0));fin(g,`${n1>n2?'🎉 あなたの勝ち!':n1<n2?'CPUの勝ち…':'ひきわけ'}<br>🟦${n1} vs 🟥${n2}`)};
+const cpu=()=>{turn=2;roll();setTimeout(()=>{if(done)return;const m=moves(2);if(!m.length)ps++;else{ps=0;let best,bs=-1;m.forEach(r=>{let s=Math.random()*2;cells(...r).forEach(i=>s+=nb(i,1));if(s>bs){bs=s;best=r}});cells(...best).forEach(i=>o[i]=2);paint()}if(ps>=2)return over();turn=1;roll()},700)};
+const pv=i=>{if(!f||turn!=1)return;paint();const y=i/N|0,x=i%N,a=Math.min(f[0],y),b=Math.min(f[1],x),c=Math.max(f[0],y),d=Math.max(f[1],x);cells(a,b,c,d).forEach(j=>cs[j].classList.add('pv'));msg(`${c-a+1}×${d-b+1}=${(c-a+1)*(d-b+1)}マス (めざせ${t})`)};
+const pick=i=>{if(turn!=1||done)return;const y=i/N|0,x=i%N;if(!f){f=[y,x];cs[i].classList.add('sel');return}
+const a=Math.min(f[0],y),b=Math.min(f[1],x),c=Math.max(f[0],y),d=Math.max(f[1],x);f=null;paint();
+if((c-a+1)*(d-b+1)!=t)return msg(`❌ ${c-a+1}×${d-b+1}=${(c-a+1)*(d-b+1)}マス。${t}マスにしよう`);
+if(!ok(a,b,c,d,1))return msg('❌ そこにはおけないよ(かさなり、または自分の陣地にくっつけてね)');
+cells(a,b,c,d).forEach(j=>o[j]=1);paint();ps=0;cpu()};
+$('#pb').onclick=()=>{if(turn!=1||done)return;f=null;paint();ps++;if(ps>=2)return over();cpu()};
+roll()};
+
+/* 影絵モンスターハンター */
+GAMES.area2=g=>{let hp=5;
+const nx=()=>{if(!hp)return fin(g,'🎉 モンスター全たい治!');const w=4+R(4),h=4+R(3),a=1+R(w-2),b=1+R(h-2),ans=w*h-a*b;let used=0;
+const s=new Set([ans,w*h,ans+1+R(3),Math.max(1,ans-1-R(3))]);while(s.size<4)s.add(Math.max(1,ans+R(9)-4));const o=[...s].sort(()=>Math.random()-.5);
+let c='';for(let y=0;y<h;y++)for(let x=0;x<w;x++)c+=`<div class="${x>=w-a&&y<b?'cut':'on'}"></div>`;
+g.innerHTML=`<p>のこり ${'👹'.repeat(hp)}</p><p>1マス=1㎠。光るシルエットの面積は?</p><div class=shape id=sh style="grid-template-columns:repeat(${w},1fr)">${c}</div><p><button id=hb>✏️ 補助線(ヒント)</button></p><div class=row>${o.map(v=>`<button class=opt data-v=${v}>${v}㎠</button>`).join('')}</div><p id=msg></p>`;
+$('#hb').onclick=()=>{$('#sh').classList.toggle('hint');used=1};
+g.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{if(+btn.dataset.v==ans){add(used?5:10);hp--;btn.textContent='💥';setTimeout(nx,600)}else{btn.disabled=1;$('#msg').textContent='はずれ! 「全体−切りとり」か「分けてたす」で考えよう'}})};
+nx()};
+
+/* 約分スライサー */
+GAMES.frac1=g=>{let n=0,c,first;
+const nx=()=>{if(++n>8)return fin(g,'🥷 道場クリア!');const b=2+R(8);let a;do a=1+R(b-1);while(gcd(a,b)>1);const k=2+R(5);c=[a*k,b*k];first=1;dr('分子も分母もわれる数の刀で斬れ!')};
+const dr=m=>{g.innerHTML=`<p>${n}/8本め</p><div class=big>🎋 ${fr(c[0],c[1])}</div><p id=msg>${m}</p><div class=row>${[2,3,4,5,6,7,8,9].map(d=>`<button class=opt data-d=${d}>⚔️ ${d}</button>`).join('')}</div>`;
+g.querySelectorAll('.opt').forEach(x=>x.onclick=()=>{const d=+x.dataset.d;if(c[0]%d||c[1]%d){$('#msg').textContent=`❌ ${d}では両方われないよ`;return}
+let m;if(first&&d==gcd(c[0],c[1])){add(30);m='⚡ 一閃ボーナス +30!'}else{add(10);m='✂️ スパッ! +10'}first=0;c=[c[0]/d,c[1]/d];
+if(gcd(c[0],c[1])==1){g.innerHTML=`<div class=big>${fr(c[0],c[1])}</div><p>${m} これ以上約分できない!</p>`;setTimeout(nx,1200)}else dr(m+' まだ約分できる…')})};
+nx()};
+
+/* 分数レース・グランプリ */
+GAMES.frac2=g=>{let q=0,ok=0,st=0;
+const bar=(a,b,s)=>s?`<div class=gauge><i style="width:${a/b*100}%"></i></div>`:'';
+const nx=()=>{if(q>=10)return fin(g,'🏁 ゴール!');let a,b,c,d;do{b=2+R(11);d=2+R(11);a=1+R(b-1);c=1+R(d-1)}while(a*d==b*c||(q>=4&&Math.abs(a/b-c/d)>.25));const s=q<4;
+g.innerHTML=`<div class=track><span style="left:${ok*8}%">🏎️</span>🏁</div><p>大きい分数のレーンを選べ! (${q+1}/10)${s?' ゲージがヒント':''}</p><div class=row><button class=lane id=l1>${fr(a,b)}${bar(a,b,s)}</button><button class=lane id=l2>${fr(c,d)}${bar(c,d,s)}</button></div><p id=msg></p>`;
+const ch=w=>{q++;if(w){ok++;st++;add(10+(st>2?5:0));$('#msg').textContent='🚀 ナイス加速!'+(st>2?' 連続ボーナス+5':'')}else{st=0;$('#msg').textContent='💥 ざんねん…スピンした!'}setTimeout(nx,750)};
+$('#l1').onclick=()=>ch(a/b>c/d);$('#l2').onclick=()=>ch(c/d>a/b)};
+nx()};
+
+/* 大砲アイランド */
+GAMES.angle1=g=>{g.innerHTML=`<canvas id=cv width=640 height=320></canvas><div class=row><span>角度 <b id=av>45</b>°</span><input type=range id=an min=1 max=89 value=45><button id=fi>🔥 はっしゃ!</button></div><p id=msg>島にめいちゅうさせよう! (4つの島 / 1つにつき3発まで)</p>`;
+const cv=$('#cv'),x=cv.getContext('2d'),GY=290,CX=40,RM=560,V=Math.sqrt(RM),D=Math.PI/180;let th=45,tx,ans,tn=0,sh=0,busy=0;
+const msg=s=>$('#msg').textContent=s;
+const draw=(px,py)=>{x.fillStyle='#9fd3f0';x.fillRect(0,0,640,GY);x.fillStyle='#2a7fba';x.fillRect(0,GY,640,30);x.font='34px serif';x.fillText('🏝️',tx-17,GY+8);
+x.strokeStyle='#333';x.lineWidth=8;x.beginPath();x.moveTo(CX,GY-6);x.lineTo(CX+Math.cos(th*D)*55,GY-6-Math.sin(th*D)*55);x.stroke();
+x.lineWidth=1.5;x.beginPath();x.arc(CX,GY-6,45,-th*D,0);x.stroke();x.fillStyle='#222';x.font='bold 14px sans-serif';x.fillText(th+'°',CX+50,GY-12);
+if(px!=null){x.fillStyle='#111';x.beginPath();x.arc(px,py,6,0,7);x.fill()}};
+const newT=()=>{if(++tn>4)return fin(g,'🏴‍☠️ 全部めいちゅう!');sh=0;do ans=15+R(61);while(ans>38&&ans<52);tx=CX+RM*Math.sin(ans*Math.PI/90);th=45;$('#an').value=45;$('#av').textContent=45;draw();msg(`島${tn}/4: どの角度で届くかな?`)};
+const judge=lx=>{const d=lx-tx;if(Math.abs(d)<=22){add(Math.max(10,40-10*sh));msg('🎯 めいちゅう!');setTimeout(newT,900)}else if(sh>=3){msg(`ざんねん! 答えは約${ans}°か${90-ans}°だったよ`);setTimeout(newT,1600)}else msg((d<0?'手前に落ちた!':'行きすぎ!')+' (45°がいちばん遠くへ飛ぶよ)');draw()};
+$('#an').oninput=e=>{th=+e.target.value;$('#av').textContent=th;if(!busy)draw()};
+$('#fi').onclick=()=>{if(busy)return;busy=1;sh++;let t=0;const s=Math.sin(th*D),c=Math.cos(th*D);
+const f=()=>{t+=.5;const px=CX+V*c*t,py=GY-6-(V*s*t-.5*t*t);if(py>=GY-6&&t>1){busy=0;judge(CX+RM*Math.sin(2*th*D));return}draw(px,py);requestAnimationFrame(f)};f()};
+newT()};
+
+/* 名探偵の時計トリック */
+GAMES.angle2=g=>{let q=0;
+const nx=()=>{if(++q>6)return fin(g,'🕵️ 事件かいけつ!');const h=1+R(12),m=q<3?A([0,30]):A([0,10,20,30,40,50]),ha=(h%12)*30+m/2,ma=m*6;let d=Math.abs(ha-ma);d=Math.min(d,360-d);let tr=0;
+const hand=(a,l,w)=>`<line x1=100 y1=100 x2=${100+l*Math.sin(a*Math.PI/180)} y2=${100-l*Math.cos(a*Math.PI/180)} stroke=currentColor stroke-width=${w} stroke-linecap=round />`;
+let tk='';for(let i=0;i<12;i++)tk+=`<text x=${100+80*Math.sin(i*Math.PI/6)} y=${104-80*Math.cos(i*Math.PI/6)} text-anchor=middle font-size=14 fill=currentColor>${i||12}</text>`;
+g.innerHTML=`<p>${q}/6　${h}時${m?m+'分':'ちょうど'}。針のあいだの角度(小さいほう)は?</p><svg viewBox="0 0 200 200" width=240><circle cx=100 cy=100 r=95 fill=var(--card) stroke=currentColor stroke-width=3 />${tk}${hand(ha,50,5)}${hand(ma,75,3)}</svg><div class=row><input id=in type=number inputmode=numeric> °<button id=ok>こたえる</button></div><p id=msg></p>`;
+$('#ok').onclick=()=>{const v=+$('#in').value;if(v===d){add(tr?10:20);$('#msg').textContent='🔓 金庫が開いた!';setTimeout(nx,900)}else{tr++;$('#msg').textContent=tr>1?`ざんねん! 答えは${d}° (長針=1分で6°、短針=1時間で30°)`:'ヒント: 長針は1分で6°、短針は1時間で30°(1分で0.5°)';if(tr>1)setTimeout(nx,2600)}}};
+nx()};
+/* 追加ゲーム */
+const MC=(g,n,gen)=>{let i=0;const nx=()=>{if(++i>n)return fin(g,'🎉 クリア!');const q=gen();g.innerHTML=`<p>${i}/${n}</p>${q.h}<div class=row>${q.o.map(v=>`<button class=opt data-v="${v}">${v}${q.u||''}</button>`).join('')}</div><p id=msg></p>`;let w=0;g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.dataset.v==q.a){add(w?5:10);$('#msg').textContent='⭕ せいかい!';setTimeout(nx,800)}else{w=1;b.disabled=1;$('#msg').textContent='❌ '+(q.f||'もういちど!')}})};nx()};
+const opts=(a,s=[])=>{const z=new Set([a,...s]);while(z.size<4)z.add(Math.max(1,a+R(11)-5));return[...z].slice(0,4).sort(()=>Math.random()-.5)};
+GAMES.area3=g=>MC(g,5,()=>{let P,S;do{const t=2*(1+R(6)),h=2+R(5),pa=2+R(6),ph=2+R(4),ta=1+R(4),tb=ta+2*(1+R(3)),th=2+R(4);P=[['🔺 三角形 底'+t+' 高'+h,t*h/2],['▱ 平行四辺形 底'+pa+' 高'+ph,pa*ph],['⏢ 台形 上'+ta+' 下'+tb+' 高'+th,(ta+tb)*th/2]];S=[P[0][1]+P[1][1],P[0][1]+P[2][1],P[1][1]+P[2][1]]}while(new Set(S).size<3);const k=R(3),nm=['A+B','A+C','B+C'];return{a:nm[k],o:nm,h:`<p>🤖 胴体の総面積は <b>${S[k]}㎠</b>! 2つ合体させよう<br>A ${P[0][0]}<br>B ${P[1][0]}<br>C ${P[2][0]}</p>`,f:'三角形=底×高÷2(2つ合わせると平行四辺形)、台形=(上+下)×高÷2'}});
+GAMES.area4=g=>MC(g,5,()=>{const b=3+R(5),h=2+R(4),s=h+1+R(3),a=b*h,x=20+b*20,y=110-h*20;return{u:'㎠',a,o:opts(a,[b*s]),h:`<p>🧞 絨毯の穴と同じ広さの布を切ろう!</p><svg viewBox="0 0 260 130" width=260><polygon points="20,110 ${x},110 ${x+40},${y} 60,${y}" fill="#c4b5fd" stroke=currentColor stroke-width=2 /><line x1=60 y1=${y} x2=60 y2=110 stroke=currentColor stroke-dasharray="4" /></svg><p>底辺 ${b}cm / 高さ ${h}cm / 斜めの辺 ${s}cm<br>布の面積は?</p>`,f:'平行四辺形=底辺×高さ。斜めの辺は使わないよ'}});
+GAMES.frac3=g=>{const Q=[[1,2,3,6],[5,6,2,3],[2,3,6,3],[3,4,4,2],[5,12,4,6],[7,12,3,4]];let i=0,s;
+const nx=()=>{if(i>=Q.length)return fin(g,'🧪 調合マスター!');s=0;dr('')};
+const dr=m=>{const[n,d,a,b]=Q[i],t=n*12/d,k=gcd(s,12);g.innerHTML=`<p>🧪 ${i+1}/6　目標 ${fr(n,d)} ぴったり!</p><div class=row><button class=opt data-x=${a}>🔴 ${fr(1,a)}</button><button class=opt data-x=${b}>🔵 ${fr(1,b)}</button></div><div class=gauge style="height:26px;max-width:300px;margin:auto"><i style="width:${Math.min(100,s/12*100)}%"></i></div><p>いまの量: ${fr(s/k,12/k)} (12分の${s}に通分)</p><p id=msg>${m}</p><button id=rs>空にする</button>`;
+$('#rs').onclick=()=>{s=0;dr('')};g.querySelectorAll('.opt').forEach(e=>e.onclick=()=>{s+=12/e.dataset.x;if(s==t){add(15);$('#msg').textContent='🎉 かんせい!';i++;setTimeout(nx,1000)}else if(s>t){s=0;dr('あふれた! 分母をそろえて考えよう')}else dr('')})};nx()};
+GAMES.frac4=g=>{let r=0;const nx=()=>{if(++r>5)return fin(g,'🏴‍☠️ 山分け完了!');const D=A([[2,3,6],[2,4,4],[3,3,3],[2,6,3],[4,4,2]]),N=A([12,24,36]);
+g.innerHTML=`<p>${r}/5　💰 金貨 <b>${N}枚</b> を分けよう!</p>${D.map((d,i)=>`<p>${['👑 船長','⚓ 船員A','🦜 船員B'][i]} ${fr(1,d)} → <input type=number min=0 class=pi> 枚</p>`).join('')}<button id=ok>わける!</button><p id=msg></p>`;
+$('#ok').onclick=()=>{const v=[...g.querySelectorAll('.pi')].map(e=>+e.value);if(v.every((x,i)=>x==N/D[i])){add(10);$('#msg').textContent='💎 ぴったり!';setTimeout(nx,900)}else $('#msg').textContent=`❌ ヒント: ${N}枚の1/${D[0]} は ${N}÷${D[0]}`}};nx()};
+GAMES.angle3=g=>MC(g,5,()=>{let f=0;const t=[],n=2+R(2);for(let i=0;i<n;i++){const d=A([45,90,135,180,270]),s=R(2)?1:-1;f+=s*d;t.push(`${s>0?'右':'左'}に${d}°`)}f=(f%360+360)%360;return{u:'°',a:f,o:[f,(f+90)%360,(f+180)%360,(f+45)%360].sort(()=>Math.random()-.5),h:`<p>🔐 ダイヤルは真上(0°)からスタート。右=時計まわり<br><b>${t.join(' → ')}</b><br>ダイヤルは何°をさす?</p>`,f:'右は+、左は−。1回転=360°、半回転=180°、4分の1=90°'}});
+GAMES.angle4=g=>MC(g,5,()=>{const a=A([30,60,90,120,150]),b=180-a,x=110+55*Math.sin(a*Math.PI/180),y=60-55*Math.cos(a*Math.PI/180),o=[b,...[30,60,90,120,150].filter(v=>v!=b).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);return{u:'°',a:b,o,h:`<p>🦾 上腕は真上から右へ<b>${a}°</b>。前腕を<b>まっすぐ下(180°)</b>に向けるには、第2関節を右に何°曲げる?</p><svg viewBox="0 0 220 180" width=240><rect x=90 y=20 width=40 height=12 rx=4 fill=currentColor /><line x1=110 y1=60 x2=${x} y2=${y} stroke=#ff9f8a stroke-width=8 stroke-linecap=round /><line x1=${x} y1=${y} x2=${x} y2=${y+55} stroke=currentColor stroke-dasharray="5" /><circle cx=110 cy=60 r=7 fill=currentColor /><circle cx=${x} cy=${y} r=7 fill=currentColor /></svg>`,f:'上腕の角度+曲げる角度=180°'}});
+hub();
+</script></body></html>
