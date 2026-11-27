@@ -327,43 +327,32 @@ p { color: var(--color-ink-soft); line-height: 1.7; }
   margin: 6px 0;
 }
 
-/* 【追加要望対応】チュートリアルモード（待ち受け画面「チュートリアル」ボタンから起動） */
-.tutorial-overlay { z-index: 950; }
-.tutorial-panel {
-  text-align: center;
-  max-width: 420px;
-  margin: 0 auto;
+/* 【追加要望対応】チュートリアル：説明する部分以外を暗転し、ポップアップで説明する */
+.tutorial-dim {
+  position: fixed; z-index: 2000;
+  background: rgba(0, 0, 0, 0.72);
+  pointer-events: auto; /* 説明している部分以外は操作できないようタップを受け止める */
 }
-.tutorial-icon {
-  font-size: 48px;
-  margin-bottom: var(--spacing-2);
+.tutorial-highlight-ring {
+  position: fixed; z-index: 2001; pointer-events: none;
+  border: 3px solid #ffd66b; border-radius: var(--radius-md);
+  box-shadow: 0 0 14px 2px rgba(255, 214, 107, 0.85);
+  animation: tutorial-ring-pulse 1.4s ease-in-out infinite;
+  transition: left .2s, top .2s, width .2s, height .2s, opacity .2s;
 }
-.tutorial-title {
-  font-size: var(--fs-lg);
-  color: var(--color-ink);
-  margin-bottom: var(--spacing-2);
+@keyframes tutorial-ring-pulse { 50% { box-shadow: 0 0 22px 6px rgba(255, 214, 107, 0.5); } }
+.tutorial-bubble {
+  position: fixed; z-index: 2002; left: 50%; transform: translateX(-50%);
+  width: calc(100% - 32px); max-width: 420px; box-sizing: border-box;
+  padding: var(--spacing-3); border-radius: var(--radius-md);
+  background: #fffaf0; color: var(--color-ink); border: 2px solid var(--color-parchment-dark);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
-.tutorial-body {
-  color: var(--color-ink);
-  font-size: var(--fs-base);
-  line-height: 1.7;
-  margin-bottom: var(--spacing-3);
+.tutorial-bubble.is-bottom { bottom: 16px; top: auto; }
+.tutorial-bubble.is-top { top: 16px; bottom: auto; }
+.tutorial-step-count { font-size: var(--fs-xs); color: var(--color-ink-soft); margin-bottom: var(--spacing-1); }
+.tutorial-bubble-text { font-size: var(--fs-base); line-height: 1.7; margin-bottom: var(--spacing-3); white-space: pre-wrap; }
+.tutorial-bubble-actions { display: flex; gap: var(--spacing-2); justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-highlight-ring { animation: none; transition: none; }
 }
-.tutorial-dots {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin-bottom: var(--spacing-3);
-}
-.tutorial-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-ink-soft);
-  opacity: 0.4;
-}
-.tutorial-dot.is-active {
-  opacity: 1;
-  background: var(--color-moss);
-}
-.tutorial-skip-btn { margin-top: var(--spacing-2); }

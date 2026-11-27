@@ -89,3 +89,38 @@ body.folder-dragging { cursor: grabbing; user-select: none; -webkit-user-select:
 @media (prefers-reduced-motion: reduce) {
   .folder-drag-clone { transform: none; }
 }
+
+/* 【追加要望対応】音読ディクテーション：ヘッダー（戻る／パンくず／閉じる）・ポップアップ */
+.dict-header {
+  position: sticky; top: 0; z-index: 20;
+  padding: var(--spacing-2) 0; margin-bottom: var(--spacing-3);
+  background: var(--color-night, #b7b7b7);
+  border-bottom: var(--border-thin);
+}
+.dict-header-row { display: flex; align-items: center; gap: var(--spacing-2); }
+.dict-header-row2 { margin-top: var(--spacing-2); }
+.dict-header-btn { flex: 0 0 auto; padding: 8px 10px; white-space: nowrap; font-size: var(--fs-sm); }
+.dict-breadcrumb {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--spacing-1); font-weight: bold; font-size: var(--fs-sm); text-align: center; justify-content: center;
+}
+.dict-crumb-sep { color: var(--color-ink-soft); }
+.dict-crumb-link {
+  background: none; border: none; padding: 4px 2px; cursor: pointer;
+  font: inherit; color: #000080; text-decoration: underline;
+}
+.dict-crumb-current { color: var(--color-ink); }
+.dict-title-btn {
+  flex: 1 1 auto; min-width: 0; text-align: left; cursor: pointer;
+  padding: 8px 10px; border: var(--border-thin); border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.55); color: var(--color-ink); font: inherit; font-weight: bold;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dict-title-btn::after { content: " ✎"; font-weight: normal; }
+.dict-screen-title { margin: 0 0 var(--spacing-2); }
+.dict-sentence-head { display: flex; align-items: flex-start; gap: var(--spacing-2); }
+.dict-sentence-head-text { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+.dict-edit-btn { flex: 0 0 auto; padding: 6px 12px; font-size: var(--fs-sm); }
+.dict-popup-overlay { align-items: center; overflow-y: auto; }
+.dict-popup-panel { max-height: 90vh; overflow-y: auto; border-radius: var(--radius-md); }
+.dict-popup-panel input[type="file"] { width: 100%; margin-bottom: var(--spacing-2); }
