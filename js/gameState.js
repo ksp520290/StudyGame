@@ -124,6 +124,11 @@ const GameState = (() => {
       dictationRewards: {},
       // 【追加要望対応】読書記録1冊分を書き上げると獲得できる「過去日記チケット」の所持枚数。
       diaryTickets: 0,
+      // 【追加要望対応】チャレンジステージ（5／10ステージごとの特別ステージ）。
+      //   challengeProgress: { [questionSetId]: { [blockKey]: { lv1, lv2, lv3 ("none"|"cleared") } } }
+      //   challengeRetries : 諦めた挑戦の翌日再挑戦予約。{ id, genreId, questionSetId, blockKey, level, scheduledDate, status:"pending"|"done" }
+      challengeProgress: {},
+      challengeRetries: [],
 
       // --- Phase9：称号 ---
       // 獲得済み称号。1件 = { id, defId, label, genreId(null可), source:"builtin"|"custom", earnedAt }
@@ -213,6 +218,7 @@ const GameState = (() => {
       diary: [], books: [],
       dictationSets: [],
       dictationFolders: [], bookFolders: [], dictationRewards: {}, diaryTickets: 0,
+      challengeProgress: {}, challengeRetries: [],
       titles: [], titleDefs: [],
       questionMistakes: {}, starQuestions: [],
       // 【追加要望対応】「今日の目標」。旧セーブデータには無いため補完する。

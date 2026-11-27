@@ -287,7 +287,11 @@ const MapSystem = (() => {
     wrap.appendChild(Utils.el("div", { class: "map-header" }, [
       Utils.el("button", { class: "icon-btn", onclick: () => Router.navigate("questionSetSelect", { genreId: genre.id }) }, "道の選択"),
       Utils.el("h2", {}, `${genre.title || genre.name} - ${questionSet.name}`),
-    ]));
+      (typeof ChallengeSystem !== "undefined") ? Utils.el("button", {
+        class: "icon-btn challenge-open-btn",
+        onclick: () => ChallengeSystem.openPopup(genre, questionSet),
+      }, "🏆 チャレンジ" + (ChallengeSystem.countOpenChallenges(questionSet) > 0 ? `（${ChallengeSystem.countOpenChallenges(questionSet)}）` : "")) : null,
+    ].filter(Boolean)));
 
     const mapContainer = Utils.el("div", { class: "area-map-container" });
     const svgNS = "http://www.w3.org/2000/svg";
@@ -418,6 +422,16 @@ const MapSystem = (() => {
       outline.setAttribute("class", "map-stage-outline");
       g.appendChild(outline);
 
+      // 【追加要望対応】このステージで終わるチャレンジ（5／10ステージ）が解放済みなら🏆バッジを表示
+      if (typeof ChallengeSystem !== "undefined" && ChallengeSystem.hasOpenChallengeEndingAt(questionSet, stageNumber)) {
+        const badge = document.createElementNS(svgNS, "text");
+        badge.setAttribute("class", "map-challenge-badge");
+        badge.setAttribute("text-anchor", "middle");
+        badge.setAttribute("y", -24);
+        badge.textContent = "🏆";
+        g.appendChild(badge);
+      }
+
       svg.appendChild(g);
     });
 
@@ -445,6 +459,9 @@ const MapSystem = (() => {
 
     // 【追加要望対応】クエスト結果画面の「次へ進む」から遷移してきた場合、指定された
     // ステージのレベル選択ポップアップを自動的に開く（毎回エリア選択からやり直す手間を省く）。
+    if (params && params.openChallenge && typeof ChallengeSystem !== "undefined") {
+      ChallengeSystem.openPopup(genre, questionSet);
+    }
     if (params && params.openStageId) {
       const idx = stages.findIndex((s) => s.id === params.openStageId);
       if (idx !== -1) openStagePopup(genre, stages[idx], idx + 1);

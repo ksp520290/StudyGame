@@ -18,11 +18,8 @@
  *     全問正解20個。いずれも「編集画面に戻る」を押したときに付与（同じ教材・同じ種類は1日1回まで）。
  *
  * 【仕様に明記が無く判断した点（要レビュー。HANDOFF.md参照）】
- *   - 「自動でテキストを参照して音声を分割」は、音声認識・音素解析を伴う本格的な
- *     自動分割はブラウザ内の範囲を超えるため、「1つの音源ファイルの総再生時間を、
- *     各文の文字数の比率で按分する」という簡易的な仮分割（ヒューリスティック）とした。
- *     結果はあくまで「たたき台」であり、その後の「手動での音声カットと対応」で
- *     利用者が実際の音声を聞きながら開始・終了位置を修正する運用を想定している。
+ *   - 【HANDOFF.md 20章】自動の仮分割機能は削除した。音声の開始・終了位置は、編集画面で
+ *     利用者が手動で設定し、ヘッダーの「保存」ボタンで一括保存する。
  *   - 音源はdataURL（Base64）としてIndexedDBに保存する（assetManager.jsの画像保存と
  *     同じ方式）。音声ファイルは画像より容量が大きくなりやすいため、大量・長時間の
  *     音源を扱う場合はバックアップJSONの肥大化に注意（HANDOFF.mdに記載）。
@@ -213,31 +210,6 @@ const DictationSystem = (() => {
     });
   }
 
-  /**
-   * 【追加要望対応】自動での仮分割（ヒューリスティック）。
-   * 指定した音源ファイル1つの総再生時間を、各文の文字数の比率で按分して
-   * sentence.audio = { fileId, start, end } を仮に割り当てる。
-   * @param {string} setId
-   * @param {string} audioFileId 分割の元にする音源ファイルID
-   * @param {number} durationSec 音源の総再生時間（秒）
-   */
-  function autoSplitByCharCount(setId, audioFileId, durationSec) {
-    const set = getById(setId);
-    if (!set || set.sentences.length === 0 || !durationSec) return 0;
-    const totalChars = set.sentences.reduce((sum, s) => sum + Math.max(1, s.text.length), 0);
-    let cursor = 0;
-    const updated = set.sentences.map((s) => {
-      const share = Math.max(1, s.text.length) / totalChars;
-      const dur = durationSec * share;
-      const start = cursor;
-      const end = Math.min(durationSec, cursor + dur);
-      cursor = end;
-      return { ...s, audio: { fileId: audioFileId, start: round2(start), end: round2(end) } };
-    });
-    updateSet(setId, { sentences: updated });
-    return updated.length;
-  }
-
   function round2(n) { return Math.round(n * 100) / 100; }
 
   function setSentenceAudio(setId, sentenceId, fileId, start, end) {
@@ -247,6 +219,185 @@ const DictationSystem = (() => {
       if (sent) sent.audio = { fileId, start: round2(start), end: round2(end) };
       if (s) s.updatedAt = Utils.todayStr();
     });
+  }
+
+
+  /** 文のテキストを直接編集する（音声の対応位置はそのまま） */
+  function updateSentenceText(setId, sentenceId, text) {
+    const t = (text || "").trim();
+    if (!t) return false;
+    GameState.update((state) => {
+      const set = state.dictationSets.find((x) => x.id === setId);
+      const sent = set?.sentences.find((x) => x.id === sentenceId);
+      if (sent) { sent.text = t; set.updatedAt = Utils.todayStr(); }
+    });
+    return true;
+  }
+
+  function deleteSentence(setId, sentenceId) {
+    GameState.update((state) => {
+      const set = state.dictationSets.find((x) => x.id === setId);
+      if (!set) return;
+      set.sentences = set.sentences.filter((x) => x.id !== sentenceId);
+      set.updatedAt = Utils.todayStr();
+    });
+  }
+
+  /**
+   * 教材の音読用テキストを差し替える。現在の文と同じ文は音声の対応位置を引き継ぎ、
+   * 新しい／変更した文は音声未設定になる。変更が無ければ何もしない。
+   * @returns {boolean} 文を更新したか
+   */
+  function applyTextToSet(setId, text) {
+    const set = getById(setId);
+    if (!set) return false;
+    const current = set.sentences.map((x) => x.text).join("\n");
+    if ((text || "").trim() === current.trim()) return false;
+    const pool = [...set.sentences];
+    const sentences = splitTextToSentences(text || "").map((t) => {
+      const i = pool.findIndex((x) => x.text === t);
+      if (i >= 0) return pool.splice(i, 1)[0];
+      return { id: Utils.generateId("sent"), text: t, audio: null };
+    });
+    updateSet(setId, { sentences });
+    return true;
+  }
+
+  /* ============================================================
+     共通UI：ヘッダー（戻る／パンくず／閉じる）とポップアップ
+     ============================================================ */
+
+  function goList() { Router.navigate("dictationList"); }
+  function goJournal() { Router.navigate("journal"); }
+
+  /**
+   * 【追加要望対応】左上「戻る」・中央パンくずリスト・右上「閉じる」のヘッダー。
+   * 「閉じる」は霧晴れの開拓日誌へ戻る。パンくずの onclick 付きの項目はリンクとして押せる。
+   * @param {{label:string,onclick?:Function}[]} crumbs
+   */
+  function buildHeader(crumbs, onBack, onClose) {
+    const crumbBox = Utils.el("div", { class: "dict-breadcrumb" });
+    crumbs.forEach((c, i) => {
+      if (i > 0) crumbBox.appendChild(Utils.el("span", { class: "dict-crumb-sep" }, "＞"));
+      crumbBox.appendChild(c.onclick
+        ? Utils.el("button", { class: "dict-crumb-link", onclick: c.onclick }, c.label)
+        : Utils.el("span", { class: "dict-crumb-current" }, c.label));
+    });
+    return Utils.el("div", { class: "dict-header" }, [
+      Utils.el("div", { class: "dict-header-row" }, [
+        Utils.el("button", { class: "btn btn-secondary dict-header-btn", onclick: onBack }, "← 戻る"),
+        crumbBox,
+        Utils.el("button", { class: "btn btn-secondary dict-header-btn", onclick: onClose }, "閉じる"),
+      ]),
+    ]);
+  }
+
+  /** 画面中央のポップアップ。外側のタップでは閉じない（入力途中の内容を失わないため） */
+  function openPopup(title, bodyNodes) {
+    const overlay = Utils.el("div", { class: "map-popup-overlay dict-popup-overlay" });
+    const panel = Utils.el("div", { class: "panel map-popup-panel dict-popup-panel" }, [
+      Utils.el("h3", {}, title), ...bodyNodes,
+    ]);
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    return { overlay, close: () => overlay.remove() };
+  }
+
+  /**
+   * 【追加要望対応】教材名・音読用テキスト・音源アップロードを1つにまとめたポップアップ。
+   * set が null なら新規作成（「新しい教材を追加」）、あれば既存教材の編集（教材名をタップ）。
+   * @param {Function} onSaved (setId) => void
+   */
+  function openSetFormPopup(set, onSaved) {
+    const titleInput = Utils.el("input", { type: "text", class: "review-typing-input", placeholder: "教材名" });
+    titleInput.value = set ? set.title : "";
+    const textarea = Utils.el("textarea", { class: "review-textarea", rows: "6", placeholder: "音読するテキストを貼り付け（またはファイルを読み込み）" });
+    textarea.value = set ? set.sentences.map((x) => x.text).join("\n") : "";
+    const textFileInput = Utils.el("input", { type: "file", accept: ".txt,text/plain" });
+    textFileInput.addEventListener("change", () => {
+      const file = textFileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { textarea.value = reader.result; };
+      reader.readAsText(file, "utf-8");
+    });
+    const audioFolderInput = Utils.el("input", { type: "file", accept: "audio/*", multiple: "true", webkitdirectory: "true" });
+    const audioFilesInput = Utils.el("input", { type: "file", accept: "audio/*", multiple: "true" });
+
+    const body = [
+      Utils.el("label", { class: "diary-field-label" }, "教材名"), titleInput,
+      Utils.el("label", { class: "diary-field-label" }, "音読用テキスト"),
+      textFileInput, textarea,
+      Utils.el("label", { class: "diary-field-label" }, "音源のアップロード（フォルダごと、または複数ファイル）"),
+      Utils.el("label", { class: "diary-field-label" }, "フォルダを選択"), audioFolderInput,
+      Utils.el("label", { class: "diary-field-label" }, "または複数ファイルを選択"), audioFilesInput,
+    ];
+    if (set && set.audioFiles.length > 0) {
+      body.push(Utils.el("p", { class: "explore-desc" }, `登録済みの音源：${set.audioFiles.map((f) => f.name).join("、")}`));
+    }
+
+    const popup = openPopup(set ? "教材の編集" : "新しい教材を追加", body);
+    const saveBtn = Utils.el("button", { class: "btn btn-primary" }, "保存");
+    const cancelBtn = Utils.el("button", { class: "btn btn-secondary", onclick: () => popup.close() }, "キャンセル");
+    saveBtn.addEventListener("click", async () => {
+      const text = textarea.value;
+      if (set && set.sentences.length > 0 && text.trim() !== set.sentences.map((x) => x.text).join("\n").trim()
+        && !confirm("文章を変更すると、変更した文の音声位置は未設定に戻ります（変更していない文は引き継がれます）。よろしいですか？")) return;
+      saveBtn.disabled = true; cancelBtn.disabled = true;
+      try {
+        const files = [...Array.from(audioFolderInput.files || []), ...Array.from(audioFilesInput.files || [])];
+        let setId;
+        if (set) {
+          setId = set.id;
+          if (titleInput.value.trim()) updateSet(setId, { title: titleInput.value.trim().slice(0, 100) });
+          applyTextToSet(setId, text);
+        } else {
+          setId = createSet(titleInput.value);
+          if (text.trim()) setSentencesFromText(setId, text);
+        }
+        if (files.length > 0) {
+          const count = await addAudioFiles(setId, files);
+          Utils.showToast(`${count}件の音源を追加しました`, "success");
+        }
+        popup.close();
+        Utils.showToast("教材を保存しました", "success");
+        onSaved(setId);
+      } catch (err) {
+        console.error("[dictationSystem] 教材の保存に失敗しました", err);
+        Utils.showToast("教材を保存できませんでした: " + err.message, "error");
+        saveBtn.disabled = false; cancelBtn.disabled = false;
+      }
+    });
+    popup.overlay.querySelector(".dict-popup-panel").appendChild(Utils.el("div", { class: "quiz-choice-row dict-row-spaced" }, [cancelBtn, saveBtn]));
+  }
+
+  /** 【追加要望対応】文ごとの「編集」ポップアップ：文章の直接編集・文の削除 */
+  function openSentenceEditPopup(set, sent, idx, beforeChange, onDone) {
+    const textarea = Utils.el("textarea", { class: "review-textarea", rows: "4" });
+    textarea.value = sent.text;
+    const popup = openPopup(`${idx + 1}文目の編集`, [textarea]);
+    popup.overlay.querySelector(".dict-popup-panel").appendChild(Utils.el("div", { class: "quiz-choice-row dict-row-spaced" }, [
+      Utils.el("button", { class: "btn btn-secondary", onclick: () => popup.close() }, "キャンセル"),
+      Utils.el("button", { class: "btn btn-primary", onclick: () => {
+        if (!textarea.value.trim()) { Utils.showToast("文が空です。削除する場合は「この文を削除」を押してください", "error"); return; }
+        beforeChange();
+        updateSentenceText(set.id, sent.id, textarea.value);
+        popup.close();
+        Utils.showToast("文を更新しました", "success");
+        onDone();
+      } }, "保存"),
+    ]));
+    popup.overlay.querySelector(".dict-popup-panel").appendChild(Utils.el("button", {
+      class: "btn btn-secondary btn-block dict-btn-gap",
+      onclick: () => {
+        if (!confirm(`${idx + 1}文目「${sent.text.slice(0, 30)}」を削除しますか？`)) return;
+        beforeChange();
+        deleteSentence(set.id, sent.id);
+        popup.close();
+        Utils.showToast("文を削除しました", "success");
+        onDone();
+      },
+    }, "この文を削除"));
   }
 
   /* ============================================================
@@ -426,10 +577,8 @@ const DictationSystem = (() => {
     wrap.appendChild(FolderList.createAddFolderButton("dictationFolders", refresh));
     wrap.appendChild(Utils.el("button", {
       class: "btn btn-primary btn-block folder-add-item-btn",
-      onclick: () => {
-        const id = createSet("無題の教材");
-        Router.navigate("dictationDetail", { setId: id });
-      },
+      // 【追加要望対応】教材名・音読用テキスト・音源を1つのポップアップで入力して追加する
+      onclick: () => openSetFormPopup(null, (id) => Router.navigate("dictationDetail", { setId: id })),
     }, "＋ 新しい教材を追加"));
     wrap.appendChild(listBox);
     refresh();
@@ -464,118 +613,77 @@ const DictationSystem = (() => {
     if (!set) { root.appendChild(Utils.el("p", { class: "empty-state" }, "教材が見つかりません")); return; }
 
     const wrap = Utils.el("div", { class: "screen-inner" });
-    wrap.appendChild(Utils.el("h2", {}, "教材の編集"));
+    // 【追加要望対応】左上「戻る」＝音読ディクテーションの教材一覧／右上「閉じる」＝霧晴れの開拓日誌。
+    // 見出しは「音ディクTop ＞ 教材の編集」のパンくずリスト。
+    const header = buildHeader([{ label: "音ディクTop", onclick: goList }, { label: "教材の編集" }], goList, goJournal);
 
-    const titleInput = Utils.el("input", { type: "text", class: "review-typing-input", placeholder: "教材名" });
-    titleInput.value = set.title;
-    titleInput.addEventListener("change", () => updateSet(set.id, { title: titleInput.value }));
-    wrap.appendChild(titleInput);
+    const rowStates = []; // 文ごとの { sent, fileSelect, startInput, endInput }
 
-    // 【追加要望対応】「▶ 練習する」（分割文の一覧＋音声）を追加し、従来の「練習する」は「ディクテーション」へ改名
-    wrap.appendChild(Utils.el("button", {
-      class: "btn btn-moss btn-block", style: "margin:8px 0;",
-      onclick: () => Router.navigate("dictationListen", { setId: set.id }),
-    }, "▶ 練習する"));
-    wrap.appendChild(Utils.el("button", {
-      class: "btn btn-moss btn-block", style: "margin:8px 0;",
-      onclick: () => Router.navigate("dictationPractice", { setId: set.id }),
-    }, "ディクテーション"));
-
-    // --- テキスト読み込み・分割 ---
-    const textPanel = Utils.el("div", { class: "panel" }, [Utils.el("h3", {}, "音読用テキスト")]);
-    const textarea = Utils.el("textarea", { class: "review-textarea", rows: "6", placeholder: "音読するテキストを貼り付け（またはファイルを読み込み）" });
-    const textFileInput = Utils.el("input", { type: "file", accept: ".txt,text/plain" });
-    textFileInput.addEventListener("change", () => {
-      const file = textFileInput.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => { textarea.value = reader.result; };
-      reader.readAsText(file, "utf-8");
-    });
-    textPanel.appendChild(textFileInput);
-    textPanel.appendChild(textarea);
-    textPanel.appendChild(Utils.el("button", {
-      class: "btn btn-secondary btn-block",
-      onclick: () => {
-        if (set.sentences.length > 0 && !confirm("既存の一文分割・音声対応データを上書きします。よろしいですか？")) return;
-        const count = setSentencesFromText(set.id, textarea.value);
-        Utils.showToast(`${count}文に分割しました`, "success");
-        Router.navigate("dictationDetail", { setId: set.id });
-      },
-    }, "この文章を一文ごとに分割する"));
-    wrap.appendChild(textPanel);
-
-    // --- 音源フォルダのアップロード ---
-    const audioPanel = Utils.el("div", { class: "panel" }, [
-      Utils.el("h3", {}, "音源のアップロード"),
-      Utils.el("p", { class: "explore-desc" }, "フォルダごと、または複数ファイルをまとめて選択できます。"),
-    ]);
-    const audioInput = Utils.el("input", { type: "file", accept: "audio/*", multiple: "true", webkitdirectory: "true" });
-    const audioInputSingle = Utils.el("input", { type: "file", accept: "audio/*", multiple: "true" });
-    audioInput.addEventListener("change", () => handleAudioUpload(audioInput.files));
-    audioInputSingle.addEventListener("change", () => handleAudioUpload(audioInputSingle.files));
-    function handleAudioUpload(fileList) {
-      const files = Array.from(fileList || []);
-      if (files.length === 0) return;
-      addAudioFiles(set.id, files).then((count) => {
-        Utils.showToast(`${count}件の音源を追加しました`, "success");
-        Router.navigate("dictationDetail", { setId: set.id });
+    /**
+     * 画面上の開始・終了を一括で保存する。開始・終了がどちらも空の文は変更しない。
+     * silent=trueのときは、不正な文があっても警告せずに飛ばす（文の編集・削除の直前の退避用）。
+     * @returns {number} 保存した文の数（不正な入力で中断したら -1）
+     */
+    function saveAllTimes(silent) {
+      const patches = [];
+      for (let i = 0; i < rowStates.length; i++) {
+        const st = rowStates[i];
+        const rawS = st.startInput.value.trim();
+        const rawE = st.endInput.value.trim();
+        if (rawS === "" && rawE === "") continue;
+        const s = parseFloat(rawS) || 0;
+        const e = parseFloat(rawE) || 0;
+        if (e <= s) {
+          if (silent) continue;
+          Utils.showToast(`${st.index + 1}文目：終了は開始より後にしてください（保存は行われていません）`, "error");
+          return -1;
+        }
+        patches.push({ id: st.sent.id, fileId: st.fileSelect.value, start: round2(s), end: round2(e) });
+      }
+      if (patches.length === 0) return 0;
+      GameState.update((state) => {
+        const target = state.dictationSets.find((x) => x.id === set.id);
+        if (!target) return;
+        patches.forEach((p) => {
+          const sent = target.sentences.find((x) => x.id === p.id);
+          if (sent) sent.audio = { fileId: p.fileId, start: p.start, end: p.end };
+        });
+        target.updatedAt = Utils.todayStr();
       });
+      return patches.length;
     }
-    audioPanel.appendChild(Utils.el("label", { class: "diary-field-label" }, "フォルダを選択"));
-    audioPanel.appendChild(audioInput);
-    audioPanel.appendChild(Utils.el("label", { class: "diary-field-label" }, "または複数ファイルを選択"));
-    audioPanel.appendChild(audioInputSingle);
 
-    const fileListBox = Utils.el("div", {});
-    set.audioFiles.forEach((f) => fileListBox.appendChild(Utils.el("div", { class: "settings-row" }, [
-      Utils.el("span", {}, f.name),
-    ])));
-    audioPanel.appendChild(fileListBox);
-    wrap.appendChild(audioPanel);
-
-    // --- 自動仮分割 ---
-    if (set.audioFiles.length > 0 && set.sentences.length > 0) {
-      const autoPanel = Utils.el("div", { class: "panel" }, [
-        Utils.el("h3", {}, "自動で仮分割する（目安）"),
-        Utils.el("p", { class: "explore-desc" }, "選んだ音源1つの長さを、各文の文字数の比率で仮に割り振ります。その後「手動での音声カットと対応」で調整してください。"),
-      ]);
-      const fileSelect = Utils.el("select", { class: "review-typing-input" },
-        set.audioFiles.map((f) => Utils.el("option", { value: f.id }, f.name)));
-      const previewAudio = watchAudio(Utils.el("audio", { controls: "true", style: "width:100%; margin-top:6px;" }));
-      previewAudio.src = set.audioFiles[0].dataUrl;
-      fileSelect.addEventListener("change", () => {
-        const f = set.audioFiles.find((x) => x.id === fileSelect.value);
-        if (f) previewAudio.src = f.dataUrl;
-      });
-      autoPanel.appendChild(fileSelect);
-      autoPanel.appendChild(previewAudio);
-      autoPanel.appendChild(Utils.el("button", {
-        class: "btn btn-secondary btn-block",
+    // --- ヘッダー2行目：教材名（タップで編集）・音読・dictation・保存 ---
+    header.appendChild(Utils.el("div", { class: "dict-header-row dict-header-row2" }, [
+      Utils.el("button", {
+        class: "dict-title-btn", title: "タップして教材名・音読用テキスト・音源を編集",
+        onclick: () => openSetFormPopup(set, (id) => Router.navigate("dictationDetail", { setId: id })),
+      }, set.title),
+      Utils.el("button", { class: "btn btn-moss dict-header-btn", onclick: () => Router.navigate("dictationListen", { setId: set.id }) }, "音読"),
+      Utils.el("button", { class: "btn btn-moss dict-header-btn", onclick: () => Router.navigate("dictationPractice", { setId: set.id }) }, "dictation"),
+      Utils.el("button", {
+        class: "btn btn-primary dict-header-btn",
         onclick: () => {
-          const duration = previewAudio.duration;
-          if (!duration || !isFinite(duration)) {
-            Utils.showToast("音源の長さを取得できませんでした。一度再生してから試してください", "error");
-            return;
-          }
-          autoSplitByCharCount(set.id, fileSelect.value, duration);
-          Utils.showToast("仮分割しました。下の一覧で確認・調整してください", "success");
-          Router.navigate("dictationDetail", { setId: set.id });
+          const n = saveAllTimes(false);
+          if (n > 0) Utils.showToast(`${n}文の音声位置を保存しました`, "success");
+          else if (n === 0) Utils.showToast("保存する変更はありません（開始・終了が空欄の文は対象外です）", "info");
         },
-      }, "この音源の長さで仮分割する"));
-      wrap.appendChild(autoPanel);
-    }
+      }, "保存"),
+    ]));
+    wrap.appendChild(header);
 
-    // --- 手動での音声カットと対応 ---
+    // --- 文ごとの音声カットと対応 ---
     const sentPanel = Utils.el("div", { class: "panel" }, [
       Utils.el("h3", {}, "手動での音声カットと対応"),
-      Utils.el("p", { class: "explore-desc" }, "文ごとに、対応する音源ファイルと開始・終了（秒）を指定します。再生してから「今の位置を開始/終了にする」で微調整できます。"),
+      Utils.el("p", { class: "explore-desc" }, "文ごとに、対応する音源ファイルと開始・終了（秒）を指定します。再生してから「今の位置を開始/終了にする」で微調整し、上の「保存」でまとめて保存します。文章の修正・削除は各文の「編集」から行えます。"),
     ]);
     set.sentences.forEach((sent, idx) => {
-      sentPanel.appendChild(renderSentenceRow(set, sent, idx));
+      sentPanel.appendChild(renderSentenceRow(set, sent, idx, rowStates, () => {
+        openSentenceEditPopup(set, sent, idx, () => saveAllTimes(true), () => Router.navigate("dictationDetail", { setId: set.id }));
+      }));
     });
     if (set.sentences.length === 0) {
-      sentPanel.appendChild(Utils.el("p", { class: "empty-state" }, "まだ一文分割されていません。上の「音読用テキスト」で分割してください。"));
+      sentPanel.appendChild(Utils.el("p", { class: "empty-state" }, "まだ文がありません。上の教材名をタップして「音読用テキスト」を入力してください。"));
     }
     wrap.appendChild(sentPanel);
 
@@ -589,17 +697,21 @@ const DictationSystem = (() => {
       },
     }, "この教材を削除する"));
     // 【追加要望対応】「この教材を削除する」と「一覧に戻る」の間に余白
-    wrap.appendChild(Utils.el("button", { class: "btn btn-moss btn-block dict-btn-gap", onclick: () => Router.navigate("dictationList") }, "一覧に戻る"));
+    wrap.appendChild(Utils.el("button", { class: "btn btn-moss btn-block dict-btn-gap", onclick: goList }, "一覧に戻る"));
 
     root.appendChild(wrap);
   }
 
-  function renderSentenceRow(set, sent, idx) {
+  function renderSentenceRow(set, sent, idx, rowStates, onEdit) {
     const row = Utils.el("div", { class: "chapter-row" });
-    row.appendChild(Utils.el("div", { class: "diary-field-label" }, `${idx + 1}. ${sent.text}`));
+    // 【追加要望対応】旧「保存」ボタンは「編集」へ改名し、文章の直接編集・削除のポップアップを開く
+    row.appendChild(Utils.el("div", { class: "dict-sentence-head" }, [
+      Utils.el("div", { class: "diary-field-label dict-sentence-head-text" }, `${idx + 1}. ${sent.text}`),
+      Utils.el("button", { class: "btn btn-secondary dict-edit-btn", onclick: onEdit }, "編集"),
+    ]));
 
     if (set.audioFiles.length === 0) {
-      row.appendChild(Utils.el("p", { class: "explore-desc" }, "先に音源をアップロードしてください"));
+      row.appendChild(Utils.el("p", { class: "explore-desc" }, "先に音源をアップロードしてください（上の教材名をタップ）"));
       return row;
     }
 
@@ -634,23 +746,14 @@ const DictationSystem = (() => {
         audioEl.addEventListener("timeupdate", onTime);
       },
     }, "この範囲を試し再生");
-    const saveBtn = Utils.el("button", {
-      class: "btn btn-primary",
-      onclick: () => {
-        const s = parseFloat(startInput.value) || 0;
-        const e = parseFloat(endInput.value) || 0;
-        if (e <= s) { Utils.showToast("終了は開始より後にしてください", "error"); return; }
-        setSentenceAudio(set.id, sent.id, fileSelect.value, s, e);
-        Utils.showToast("この文の音声位置を保存しました", "success");
-      },
-    }, "保存");
 
     row.appendChild(fileSelect);
     row.appendChild(audioEl);
     row.appendChild(Utils.el("div", { class: "quiz-choice-row" }, [startInput, endInput]));
     row.appendChild(Utils.el("div", { class: "quiz-choice-row" }, [markStartBtn, markEndBtn]));
-    // 【追加要望対応】「今の位置を開始にする」行と「この範囲を試し再生」「保存」行の間に余白
-    row.appendChild(Utils.el("div", { class: "quiz-choice-row dict-row-spaced" }, [previewBtn, saveBtn]));
+    // 【追加要望対応】「今の位置を開始にする」行と「この範囲を試し再生」行の間に余白
+    row.appendChild(Utils.el("div", { class: "quiz-choice-row dict-row-spaced" }, [previewBtn]));
+    rowStates.push({ sent, index: idx, fileSelect, startInput, endInput });
     return row;
   }
 
@@ -663,7 +766,6 @@ const DictationSystem = (() => {
     if (!set) { root.appendChild(Utils.el("p", { class: "empty-state" }, "教材が見つかりません")); return; }
 
     const wrap = Utils.el("div", { class: "screen-inner" });
-    wrap.appendChild(Utils.el("h2", {}, set.title));
 
     const audioEl = watchAudio(Utils.el("audio", { controls: "true", style: "width:100%;" }));
     const player = createPlayer(audioEl);
@@ -735,17 +837,29 @@ const DictationSystem = (() => {
     });
     wrap.appendChild(listBox);
 
+    // 【追加要望対応】戻る／閉じる／「編集画面に戻る」のどれで画面を離れても、同じ報酬判定を行う
+    function leave(dest) {
+      player.stop();
+      if (fullCompleted) {
+        const granted = claimReward(set.id, "listen", REWARD_LISTEN);
+        if (granted > 0) Utils.showToast(`🧭 コンパスを${granted}個獲得しました`, "success");
+        else Utils.showToast("この教材の「練習する」の報酬は、今日はすでに受け取り済みです", "info");
+      }
+      dest();
+    }
+    const goEdit = () => Router.navigate("dictationDetail", { setId: set.id });
+    wrap.insertBefore(
+      buildHeader([
+        { label: "音ディクTop", onclick: () => leave(goList) },
+        { label: "教材の編集", onclick: () => leave(goEdit) },
+        { label: "音読" },
+      ], () => leave(goEdit), () => leave(goJournal)),
+      wrap.firstChild);
+    wrap.insertBefore(Utils.el("h3", { class: "dict-screen-title" }, set.title), wrap.children[1] || null);
+
     wrap.appendChild(Utils.el("button", {
       class: "btn btn-moss btn-block dict-btn-gap",
-      onclick: () => {
-        player.stop();
-        if (fullCompleted) {
-          const granted = claimReward(set.id, "listen", REWARD_LISTEN);
-          if (granted > 0) Utils.showToast(`🧭 コンパスを${granted}個獲得しました`, "success");
-          else Utils.showToast("この教材の「練習する」の報酬は、今日はすでに受け取り済みです", "info");
-        }
-        Router.navigate("dictationDetail", { setId: set.id });
-      },
+      onclick: () => leave(goEdit),
     }, "編集画面に戻る"));
 
     root.appendChild(wrap);
@@ -765,7 +879,6 @@ const DictationSystem = (() => {
     }
 
     const wrap = Utils.el("div", { class: "screen-inner" });
-    wrap.appendChild(Utils.el("h2", {}, set.title));
 
     let index = 0;
     let showingText = false;
@@ -851,18 +964,29 @@ const DictationSystem = (() => {
     wrap.appendChild(checkBtn);
     wrap.appendChild(judgeBox);
     wrap.appendChild(navRow);
+    // 【追加要望対応】戻る／閉じる／「編集画面に戻る」のどれで画面を離れても、同じ報酬判定を行う
+    function leave(dest) {
+      player.stop();
+      if (isAllAnswered()) {
+        const amount = isAllCorrect() ? REWARD_DICTATION_PERFECT : REWARD_DICTATION;
+        const granted = claimReward(set.id, "dictation", amount);
+        if (granted > 0) Utils.showToast(`🧭 コンパスを${granted}個獲得しました`, "success");
+        else Utils.showToast("この教材のディクテーション報酬は、今日はすでに受け取り済みです", "info");
+      }
+      dest();
+    }
+    const goEdit = () => Router.navigate("dictationDetail", { setId: set.id });
+    wrap.insertBefore(Utils.el("h3", { class: "dict-screen-title" }, set.title), wrap.firstChild);
+    wrap.insertBefore(
+      buildHeader([
+        { label: "音ディクTop", onclick: () => leave(goList) },
+        { label: "教材の編集", onclick: () => leave(goEdit) },
+        { label: "ディクテーション" },
+      ], () => leave(goEdit), () => leave(goJournal)),
+      wrap.firstChild);
     wrap.appendChild(Utils.el("button", {
       class: "btn btn-moss btn-block", style: "margin-top:16px;",
-      onclick: () => {
-        player.stop();
-        if (isAllAnswered()) {
-          const amount = isAllCorrect() ? REWARD_DICTATION_PERFECT : REWARD_DICTATION;
-          const granted = claimReward(set.id, "dictation", amount);
-          if (granted > 0) Utils.showToast(`🧭 コンパスを${granted}個獲得しました`, "success");
-          else Utils.showToast("この教材のディクテーション報酬は、今日はすでに受け取り済みです", "info");
-        }
-        Router.navigate("dictationDetail", { setId: set.id });
-      },
+      onclick: () => leave(goEdit),
     }, "編集画面に戻る"));
 
     render();
@@ -877,7 +1001,7 @@ const DictationSystem = (() => {
   return {
     getAll, getById, createSet, updateSet, deleteSet,
     splitTextToSentences, setSentencesFromText, addAudioFiles,
-    autoSplitByCharCount, setSentenceAudio,
+    setSentenceAudio, updateSentenceText, deleteSentence, applyTextToSet,
     exportBackupZip, importBackupZip, getOriginalAudioFile,
   };
 })();

@@ -116,8 +116,9 @@ const ReviewSystem = (() => {
     const wrap = Utils.el("div", { class: "screen-inner" });
     wrap.appendChild(Utils.el("h2", {}, "知の探究"));
 
+    const challengeEntries = (typeof ChallengeSystem !== "undefined") ? ChallengeSystem.getDueRetries() : [];
     const totalPending = Object.values(categories).reduce((sum, arr) => sum + arr.length, 0);
-    if (totalPending === 0 && starEntries.length === 0) {
+    if (totalPending === 0 && starEntries.length === 0 && challengeEntries.length === 0) {
       wrap.appendChild(Utils.el("p", { class: "empty-state" }, "今日の復習はすべて完了しています。お疲れさまでした。"));
       root.appendChild(wrap);
       return;
@@ -135,6 +136,19 @@ const ReviewSystem = (() => {
         details.appendChild(Utils.el("div", { class: "review-row review-row-available" }, [
           Utils.el("span", {}, label),
           Utils.el("button", { class: "btn btn-primary", onclick: () => Router.navigate("starReviewPlay", { entryId: entry.id }) }, "挑戦する"),
+        ]));
+      });
+      wrap.appendChild(details);
+    }
+
+    // 【追加要望対応】諦めたチャレンジステージの再挑戦（翌日以降、復習の欄から）
+    if (challengeEntries.length > 0) {
+      const details = Utils.el("details", { class: "review-accordion", open: "true" });
+      details.appendChild(Utils.el("summary", {}, `🏆 チャレンジの再挑戦（残り${challengeEntries.length}件）`));
+      challengeEntries.forEach((entry) => {
+        details.appendChild(Utils.el("div", { class: "review-row review-row-available" }, [
+          Utils.el("span", {}, ChallengeSystem.retryLabel(entry)),
+          Utils.el("button", { class: "btn btn-primary", onclick: () => ChallengeSystem.startFromRetry(entry.id) }, "挑戦する"),
         ]));
       });
       wrap.appendChild(details);
@@ -181,12 +195,18 @@ const ReviewSystem = (() => {
     const wrap = Utils.el("div", { class: "screen-inner" });
     wrap.appendChild(Utils.el("h2", {}, REVIEW_STAGE_LABEL[entry.reviewStage]));
 
-    if (entry.reviewStage === "1day" || entry.reviewStage === "3day") {
+    // 【追加要望対応】復習の構造変更：
+    //   1回目(1day)=タイピング（頭文字ヒント付き）／2回目(3day)=Lv2と同じ四択／
+    //   3回目(1week)=用語の説明文を書いて解説を見て自己採点／4回目(2week)=Lv3と同じ並び替え／
+    //   5回目(1month)=この範囲の学びの振り返り（従来のワークシート）
+    if (entry.reviewStage === "1day") {
       wrap.appendChild(renderTypingReview(entry, ctx));
+    } else if (entry.reviewStage === "3day") {
+      wrap.appendChild(renderSequentialQuizReview(entry, ctx, "lv2"));
     } else if (entry.reviewStage === "1week") {
-      wrap.appendChild(renderCorrectionCreateReview(entry, ctx));
+      wrap.appendChild(renderExplanationReview(entry, ctx));
     } else if (entry.reviewStage === "2week") {
-      wrap.appendChild(renderCorrectionSolveReview(entry, ctx));
+      wrap.appendChild(renderSequentialQuizReview(entry, ctx, "lv3"));
     } else if (entry.reviewStage === "1month") {
       wrap.appendChild(renderWorksheetReview(entry, ctx));
     }
@@ -199,11 +219,15 @@ const ReviewSystem = (() => {
     const box = Utils.el("div", { class: "panel" });
     const inputs = [];
 
+    box.appendChild(Utils.el("p", { class: "explore-desc" }, "答えの頭文字がヒントとして表示されます。全文を入力してください。"));
     items.forEach((item) => {
-      const input = Utils.el("input", { type: "text", class: "review-typing-input", placeholder: "答えを入力" });
+      // 【追加要望対応】1回目の復習：答えの頭文字だけをヒントとして表示する
+      const initial = Array.from(item.correctAnswer)[0] || "";
+      const input = Utils.el("input", { type: "text", class: "review-typing-input", placeholder: `頭文字「${initial}」から入力` });
       inputs.push({ item, input });
       box.appendChild(Utils.el("div", { class: "review-typing-row" }, [
         Utils.el("div", {}, item.prompt),
+        Utils.el("div", { class: "review-initial-hint" }, `ヒント：頭文字「${initial}」`),
         input,
       ]));
     });
@@ -237,82 +261,119 @@ const ReviewSystem = (() => {
     return questions.map((q) => ({ questionId: q.id, prompt: q.question, correctAnswer: QuestionSystem.stripReorderMarkers(q.answer), note: q.note || "" }));
   }
 
-  function renderCorrectionCreateReview(entry, ctx) {
-    const q = ctx.stage.questions[0];
-    const wrongChoices = [q.antonym, ...(q.unrelated || [])].filter(Boolean);
-    const box = Utils.el("div", { class: "panel" }, [
-      Utils.el("p", {}, `お題: 「${q.question}」`),
-      Utils.el("p", {}, "以下から誤答例を1つ選んでください。"),
-    ]);
-    let selectedWrong = null;
-    const choiceRow = Utils.el("div", { class: "quiz-choice-row" });
-    wrongChoices.forEach((choice) => {
-      choiceRow.appendChild(Utils.el("button", {
-        class: "btn btn-secondary",
-        onclick: (e) => {
-          selectedWrong = choice;
-          choiceRow.querySelectorAll("button").forEach((b) => b.classList.remove("btn-moss"));
-          e.target.classList.add("btn-moss");
-        },
-      }, choice));
-    });
-    box.appendChild(choiceRow);
+  /**
+   * 【追加要望対応】2回目(Lv2形式)・4回目(Lv3形式)の復習：学習時と同じ四択／並び替えを
+   * 1問ずつ出題する。1問でも誤答があれば「失敗」扱い（Perfectによる復習補正は全問正解のときのみ）。
+   * 誤答は☆フォルダの誤答回数にも通常どおり数える。
+   */
+  function renderSequentialQuizReview(entry, ctx, level) {
+    const items = Utils.shuffle(QuestionSystem.buildQuestionsForLevel(level, ctx.stage.questions));
+    const box = Utils.el("div", {});
+    const results = [];
+    let anyAddedToStar = false;
 
-    const correctionInput = Utils.el("textarea", { class: "review-textarea", placeholder: "訂正内容を書いてください（正しくはこうです、等）" });
-    const explanationInput = Utils.el("textarea", { class: "review-textarea", placeholder: "なぜ誤りなのか、解説を書いてください" });
-    box.appendChild(correctionInput);
-    box.appendChild(explanationInput);
-
-    box.appendChild(Utils.el("button", {
-      class: "btn btn-primary btn-block",
-      onclick: () => {
-        const correction = correctionInput.value.trim();
-        const explanation = explanationInput.value.trim();
-        if (!selectedWrong || !correction || !explanation) {
-          Utils.showToast("すべての項目を入力してください", "error");
-          return;
-        }
-        GameState.update((state) => {
-          const e = state.reviewSchedules.find((x) => x.id === entry.id);
-          e.correctionQuestion = { question: q.question, wrongChoice: selectedWrong, correction, explanation };
+    function showQuestion(index) {
+      box.innerHTML = "";
+      box.appendChild(Utils.el("div", { class: "quiz-progress" }, `問題 ${index + 1} / ${items.length}`));
+      const item = items[index];
+      box.appendChild(QuizSystem.renderQuestionItem(item, (rawAnswer) => {
+        const isCorrect = QuizSystem.checkAnswer(item, rawAnswer);
+        results.push({
+          questionId: item.questionId, prompt: item.prompt, isCorrect, userAnswer: rawAnswer,
+          correctAnswer: item.answerText != null ? item.answerText : item.correctAnswer, note: item.note,
         });
-        completeReview(entry.id, true);
-      },
-    }, "作成して完了"));
+        if (!isCorrect) {
+          const added = GameState.recordQuestionMistake(item.questionId, entry.genreId, entry.stageId, level);
+          if (added) anyAddedToStar = true;
+        }
+        if (index < items.length - 1) {
+          showQuestion(index + 1);
+        } else {
+          if (anyAddedToStar) Utils.showToast("誤答した問題が☆フォルダに入りました（明日また出題されます）", "info");
+          showReviewFeedbackThenComplete(entry, results.every((r) => r.isCorrect), results);
+        }
+      }));
+      if (index > 0) {
+        const prev = results[results.length - 1];
+        box.appendChild(QuizSystem.renderPreviousFeedback({ isCorrect: prev.isCorrect, item: { answerText: prev.correctAnswer, note: prev.note } }));
+      }
+    }
 
+    if (items.length === 0) {
+      box.appendChild(Utils.el("p", { class: "empty-state" }, "出題できる問題がありません。"));
+      box.appendChild(Utils.el("button", { class: "btn btn-primary btn-block", onclick: () => completeReview(entry.id, false) }, "完了"));
+    } else {
+      showQuestion(0);
+    }
     return box;
   }
 
-  function renderCorrectionSolveReview(entry, ctx) {
-    const state = GameState.getState();
-    const oneWeekEntry = state.reviewSchedules.find(
-      (e) => e.stageId === entry.stageId && e.reviewStage === "1week" && e.correctionQuestion
-    );
+  /**
+   * 【追加要望対応】3回目の復習：各用語の説明文を自分で書き、解説（補足）を見て自己採点する。
+   * 自己採点は用語ごとに「正答／誤答」を選び、全用語を採点すると完了できる（全て正答で「成功」）。
+   */
+  function renderExplanationReview(entry, ctx) {
+    const questions = ctx.stage.questions || [];
     const box = Utils.el("div", { class: "panel" });
-
-    if (!oneWeekEntry) {
-      box.appendChild(Utils.el("p", { class: "empty-state" }, "1週間後に作成した訂正問題が見つかりませんでした。"));
+    if (questions.length === 0) {
+      box.appendChild(Utils.el("p", { class: "empty-state" }, "出題できる用語がありません。"));
       box.appendChild(Utils.el("button", { class: "btn btn-primary btn-block", onclick: () => completeReview(entry.id, false) }, "完了"));
       return box;
     }
 
-    const cq = oneWeekEntry.correctionQuestion;
-    box.appendChild(Utils.el("p", {}, `お題: 「${cq.question}」`));
-    box.appendChild(Utils.el("p", {}, `誤答例: ${cq.wrongChoice}`));
-    box.appendChild(Utils.el("p", {}, "あなたが1週間前に書いた「訂正内容」をもう一度入力してください。"));
-    const input = Utils.el("input", { type: "text", class: "review-typing-input" });
-    box.appendChild(input);
+    box.appendChild(Utils.el("p", {}, "それぞれの用語について、自分の言葉で説明文を書いてください。書き終えたら解説を見て自己採点します。"));
+    const inputs = questions.map((q) => {
+      const textarea = Utils.el("textarea", { class: "review-textarea", rows: "3", placeholder: "この用語の説明を書く" });
+      box.appendChild(Utils.el("div", { class: "review-explain-row" }, [
+        Utils.el("div", { class: "quiz-prompt" }, q.question),
+        textarea,
+      ]));
+      return textarea;
+    });
 
     box.appendChild(Utils.el("button", {
       class: "btn btn-primary btn-block",
       onclick: () => {
-        const correct = input.value.trim() === cq.correction;
-        showReviewFeedbackThenComplete(entry, correct, [
-          { prompt: "訂正内容", correctAnswer: cq.correction, isCorrect: correct, userAnswer: input.value.trim() },
-        ]);
+        const empty = inputs.filter((t) => !t.value.trim()).length;
+        if (empty > 0) { Utils.showToast(`あと${empty}個の用語に説明を書いてください`, "error"); return; }
+        showSelfGrade(inputs.map((t) => t.value.trim()));
       },
-    }, "採点する"));
+    }, "書き終えた（解説を見て自己採点へ）"));
 
+    function showSelfGrade(written) {
+      box.innerHTML = "";
+      box.appendChild(Utils.el("p", {}, "解説を見て、用語ごとに自己採点してください（あとから変更できます）。"));
+      const grades = questions.map(() => null);
+      const finishBtn = Utils.el("button", { class: "btn btn-primary btn-block", disabled: true, onclick: () => {
+        const allCorrect = grades.every((g) => g === true);
+        // 自己採点で誤答とした用語も☆フォルダの誤答回数に数える（Lv1〜3・タイピングと同様）
+        grades.forEach((g, i) => { if (g === false) GameState.recordQuestionMistake(questions[i].id, entry.genreId, entry.stageId, "typing"); });
+        completeReview(entry.id, allCorrect);
+      } }, "採点を終えて完了");
+
+      questions.forEach((q, i) => {
+        const okBtn = Utils.el("button", { class: "btn btn-secondary" }, "正答");
+        const ngBtn = Utils.el("button", { class: "btn btn-secondary" }, "誤答");
+        function setGrade(v) {
+          grades[i] = v;
+          okBtn.classList.toggle("btn-moss", v === true);
+          ngBtn.classList.toggle("btn-moss", v === false);
+          finishBtn.disabled = grades.some((g) => g === null);
+        }
+        okBtn.addEventListener("click", () => setGrade(true));
+        ngBtn.addEventListener("click", () => setGrade(false));
+
+        const explanation = [`正答：${Utils.formatAnswerValue(QuestionSystem.stripReorderMarkers(q.answer))}`];
+        if (q.note && String(q.note).trim()) explanation.push(`解説：${q.note}`);
+        box.appendChild(Utils.el("div", { class: "review-explain-row" }, [
+          Utils.el("div", { class: "quiz-prompt" }, q.question),
+          Utils.el("div", { class: "review-explain-written" }, `あなたの説明：${written[i]}`),
+          Utils.el("div", { class: "review-explain-answer" }, explanation.join("\n")),
+          Utils.el("div", { class: "quiz-choice-row" }, [okBtn, ngBtn]),
+        ]));
+      });
+      box.appendChild(finishBtn);
+    }
     return box;
   }
 

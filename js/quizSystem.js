@@ -325,7 +325,7 @@ const QuizSystem = (() => {
   Router.registerScreen("quiz", renderQuizScreen);
 
   return {
-    startLevel, isLevelLocked, emptyStageProgress, levelLabel, renderQuestionItem, checkAnswer,
+    startLevel, isLevelLocked, emptyStageProgress, levelLabel, renderQuestionItem, checkAnswer, renderPreviousFeedback,
     getSession: () => session,
   };
 })();

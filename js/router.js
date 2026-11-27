@@ -158,6 +158,7 @@ const Router = (() => {
     const pendingReviewCount = ReviewSystem
       ? Object.values(ReviewSystem.getCategorizedReviews()).reduce((sum, arr) => sum + arr.length, 0)
         + ReviewSystem.getStarQuestionsDue().length
+        + ((typeof ChallengeSystem !== "undefined") ? ChallengeSystem.getDueRetries().length : 0)
       : 0;
 
     // 【追加要望対応】「はじめる」ボタン：復習が溜まっている場合は従来通り「知の探究」へ、

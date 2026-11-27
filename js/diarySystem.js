@@ -148,7 +148,7 @@ const DiarySystem = (() => {
         onclick: () => Router.navigate("gacha"),
       }, "🎰 ガチャへ進む"));
     }
-    wrap.appendChild(gateCard);
+    // 【追加要望対応】ガチャのカード（「ガチャは前日の記録でひらく」）は一番下に配置する
 
     const list = Utils.el("div", { class: "explore-list" }, [
       Utils.el("button", { class: "explore-btn", onclick: () => Router.navigate("diaryEntry", { targetDate: yesterday }) }, [
@@ -169,6 +169,7 @@ const DiarySystem = (() => {
       ]),
     ]);
     wrap.appendChild(list);
+    wrap.appendChild(gateCard);
 
     root.appendChild(wrap);
   }

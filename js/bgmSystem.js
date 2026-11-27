@@ -26,6 +26,10 @@ const BgmSystem = (() => {
     quiz: "stage",
     reviewPlay: "stage",
     starReviewPlay: "stage",
+    challengeQuiz: "stage",
+    challengeInterrupt: "stage",
+    challengeRemedial: "stage",
+    challengeResult: "stage",
     // 【追加要望対応】音読ディクテーション関連の画面でもstage（stage.m4a）を流す
     dictationList: "stage",
     dictationDetail: "stage",
